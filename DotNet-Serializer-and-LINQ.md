@@ -1,0 +1,315 @@
+# .NET Serializer and LINQ
+
+The `Jazmin` package gives .NET three levels of control:
+
+| Level | API | Use when |
+|---|---|---|
+| Newtonsoft-style one-liners | `JazminConvert.SerializeObject(list)`, `DeserializeObject<T>(bytes)` | Replacing JSON serialization with minimal changes |
+| Serializer with settings | `new JazminSerializer(settings).Serialize(path, items)`, `DeserializeEnumerable<T>(stream)` | Files, encryption, indexes, streaming |
+| Reader with LINQ | `reader.Query<T>(predicate)`, `reader.AsQueryable<T>()` | Querying a file without loading it |
+
+```csharp
+// fragment: the namespaces used on this page
+using Jazmin;               // JazminReader, JazminWriter, JazminKey, JazminFile
+using Jazmin.Query;         // JazminFilter
+using Jazmin.Serialization; // JazminConvert, JazminSerializer, attributes, settings
+```
+
+## Shaping the schema with attributes
+
+The column list comes from your class's public properties. Attributes refine it.
+
+```csharp
+using System.ComponentModel;
+using Jazmin;
+using Jazmin.Serialization;
+
+var customers = new List<Customer>
+{
+    new() { Id = 1, Name = "Ann Johnson", Country = "ZA", Tier = Tier.Gold, Balance = 1520.75m,
+            Joined = new DateTime(2024, 1, 2, 0, 0, 0, DateTimeKind.Utc), Tags = ["vip"], PasswordHash = "secret" },
+};
+byte[] bytes = JazminConvert.SerializeObject(customers);
+
+using var reader = JazminReader.Open(bytes);
+foreach (var c in reader.Columns) Console.WriteLine($"{c,-22} {c.Description}");
+Console.WriteLine(string.Join(", ", reader.Indexes.Select(i => $"{i.Column}: {i.Kind}")));
+
+var back = JazminConvert.DeserializeObject<List<Customer>>(bytes)![0];
+Console.WriteLine($"{back.Name}, {back.Tier}, {back.Balance}, tags [{string.Join(", ", back.Tags)}], hash {back.PasswordHash ?? "(not stored)"}");
+
+public enum Tier { Standard, Gold }
+
+public class Customer
+{
+    [JazminIndex] // a sorted index
+    public int Id { get; set; }
+
+    [JazminIndex(JazminIndexKind.Sorted, JazminIndexKind.Trigram)]
+    [Description("Full name")] // System.ComponentModel
+    public string Name { get; set; } = "";
+
+    [JazminProperty("country_code", Description = "ISO 3166 alpha-2")]
+    public string? Country { get; set; }
+
+    public Tier Tier { get; set; }        // enums are stored as their names
+    public decimal Balance { get; set; }  // exact
+    public DateTime Joined { get; set; }
+    public List<string> Tags { get; set; } = []; // stored in a json column
+
+    [JazminIgnore] // or System.Text.Json's [JsonIgnore]
+    public string? PasswordHash { get; set; }
+}
+```
+
+```text
+Id: int
+Name: string?          Full name
+country_code: string?  ISO 3166 alpha-2
+Tier: string
+Balance: decimal
+Joined: datetime
+Tags: json?
+Id: Sorted, Name: Sorted, Name: Trigram
+Ann Johnson, Gold, 1520.75, tags [vip], hash (not stored)
+```
+
+| .NET property type | Column type |
+|---|---|
+| `bool` | `bool` |
+| integer types | `int` |
+| `float`, `double` | `float` |
+| `decimal` | `decimal` |
+| `string`, `char`, `Guid`, `TimeSpan`, `TimeOnly`, enums | `string` |
+| `DateTime`, `DateTimeOffset`, `DateOnly` | `datetime` |
+| `byte[]` | `binary` |
+| anything else (lists, dictionaries, nested classes) | `json` |
+
+- **Nullability:** value types (`int`, `decimal`, `DateTime`, enums) make non-nullable columns unless declared
+  nullable (`int?`). Reference types (`string`, lists, classes) make nullable columns.
+- **Names:** `[JazminProperty("name")]` or System.Text.Json's `[JsonPropertyName]`. Column names are matched
+  case-insensitively when reading, as Newtonsoft does.
+- **Records and immutable classes** are created through their constructor.
+
+## Settings
+
+```csharp
+var settings = new JazminSerializerSettings
+{
+    Key = JazminKey.Parse(Environment.GetEnvironmentVariable("JAZMIN_KEY")!), // or Password = "..."
+    Codec = JazminCodec.Brotli,
+    ChunkRows = 4096,
+    Metadata = new JsonObject { ["source"] = "crm" },
+    Indexes = new() { ["Country"] = [JazminIndexKind.Sorted] },  // indexes without attributes
+    Formatting = Formatting.Indented,                    // JSON output (ToJson)
+    NullValueHandling = NullValueHandling.Ignore,        // JSON output (ToJson)
+    NamingStrategy = JazminNamingStrategy.CamelCase,     // FirstName -> firstName (also SnakeCase, KebabCase)
+    Converters = [new MoneyConverter()],                 // your own types
+    DefaultValueHandling = DefaultValueHandling.IgnoreAndPopulate, // defaults stored as null, filled in on reading
+    PreserveReferencesHandling = PreserveReferencesHandling.Objects, // a repeated object is stored once ($id / $ref)
+};
+```
+
+Settings that change how types map to columns (naming, converters, default values, references) are cached per
+settings instance. **Create the settings once and reuse them**, as with Newtonsoft.
+
+### Naming strategies and custom converters
+
+A converter stores a type of your own in a column, like Newtonsoft's `JsonConverter`. Register it in `Converters`,
+or put `[JazminConverter(typeof(...))]` on a property or on the type.
+
+```csharp
+using Jazmin;
+using Jazmin.Serialization;
+
+var settings = new JazminSerializerSettings
+{
+    NamingStrategy = JazminNamingStrategy.SnakeCase,
+    Converters = [new MoneyConverter()],
+};
+var invoices = new[] { new Invoice { InvoiceNumber = "INV-1", TotalDue = new Money(152075, "ZAR") } };
+byte[] bytes = JazminConvert.SerializeObject(invoices, settings);
+
+using var reader = JazminReader.Open(bytes);
+Console.WriteLine(string.Join(", ", reader.Columns));
+Console.WriteLine(reader.Get(0)["total_due"]);
+var back = JazminConvert.DeserializeObject<List<Invoice>>(bytes, settings)![0];
+Console.WriteLine($"{back.InvoiceNumber}: {back.TotalDue}");
+
+public readonly record struct Money(long Cents, string Currency);
+
+public sealed class MoneyConverter : JazminConverter<Money>
+{
+    public override JazminType ColumnType => JazminType.String; // how the column stores it
+    public override object? Write(Money value) => $"{value.Cents} {value.Currency}";
+    public override Money Read(object stored)
+    {
+        var parts = ((string)stored).Split(' ');
+        return new Money(long.Parse(parts[0]), parts[1]);
+    }
+}
+
+public class Invoice
+{
+    public string InvoiceNumber { get; set; } = "";
+    public Money TotalDue { get; set; }
+}
+```
+
+```text
+invoice_number: string?, total_due: string
+152075 ZAR
+INV-1: Money { Cents = 152075, Currency = ZAR }
+```
+
+Filters and LINQ conditions on a converted property run in memory after reading, because the file stores the
+converted form.
+
+### Polymorphic types
+
+Opt-in, with a closed list: name the derived types on the base type with System.Text.Json's `[JsonDerivedType]`.
+Each row records its type in a `$type` column.
+
+```csharp
+using System.Text.Json.Serialization;
+using Jazmin;
+using Jazmin.Serialization;
+
+List<Animal> animals = [new Dog { Name = "Rex", Barks = true }, new Cat { Name = "Tom", Lives = 9 }];
+byte[] bytes = JazminConvert.SerializeObject(animals);
+foreach (var a in JazminConvert.DeserializeObject<List<Animal>>(bytes)!)
+    Console.WriteLine(a switch { Dog d => $"Dog {d.Name}, barks: {d.Barks}", Cat c => $"Cat {c.Name}, lives: {c.Lives}", _ => "?" });
+
+[JsonDerivedType(typeof(Dog), "dog")]
+[JsonDerivedType(typeof(Cat), "cat")]
+public abstract class Animal { public string Name { get; set; } = ""; }
+public class Dog : Animal { public bool Barks { get; set; } }
+public class Cat : Animal { public int Lives { get; set; } }
+```
+
+```text
+Dog Rex, barks: True
+Cat Tom, lives: 9
+```
+
+Newtonsoft's `TypeNameHandling` loads whatever type the data names, which has caused serious security bugs. JAZMIN
+creates only the types listed on the base type, and refuses any other name.
+
+## Querying with LINQ
+
+### `Query<T>`: a predicate, translated to indexes
+
+`reader.Query<T>(predicate)` always returns exactly what the predicate selects. The library translates as much of the
+predicate as it can into an index-aware filter, then runs your compiled predicate on each candidate. Translation
+affects only speed, never results.
+
+| Expression | Uses indexes and statistics |
+|---|---|
+| `==`, `!=`, `<`, `<=`, `>`, `>=` against constants or captured variables (bool, numbers, strings, enums, dates) | ✔ |
+| `&&`, `\|\|`, `!` on comparisons | ✔ |
+| `x.Name.Contains("a")`, `x.Name.StartsWith("a")` | ✔ |
+| `list.Contains(x.Country)` | ✔ |
+| `x.IsActive` (a bool property) | ✔ |
+| `decimal` comparisons, method calls, arithmetic (`x.Id % 7 == 0`) | ✘ scanned, still correct |
+
+### `AsQueryable<T>()`: the whole query in the reader (New in 1.2)
+
+Write the query with ordinary LINQ operators. The reader runs as much of it as it can, so less of the file is read
+and fewer objects are built. Results are always those LINQ gives over a list of the same objects.
+
+```csharp
+using Jazmin;
+using Jazmin.Serialization;
+
+var regions = new[] { "ZA", "NA", "BW", "KE" };
+var all = Enumerable.Range(1, 100_000).Select(i => new Order
+{
+    Id = i, Region = regions[i % 4], Customer = $"C-{i * 7919 % 5000:D4}", Amount = i % 1000 / 4m, Paid = i % 5 != 0,
+});
+new JazminSerializer(new JazminSerializerSettings { Indexes = new() { ["Customer"] = [JazminIndexKind.Sorted] } })
+    .Serialize("orders.jzm", all);
+
+using var reader = JazminReader.Open("orders.jzm");
+var orders = reader.AsQueryable<Order>();
+
+var page = orders.Where(o => o.Region == "ZA").Skip(40).Take(3).Select(o => o.Id).ToList();  // filter, offset, limit in the reader
+int za = orders.Count(o => o.Region == "ZA");                                                 // no objects built
+bool any = orders.Any(o => o.Customer == "C-1042");                                           // an index lookup
+var lines = orders.Where(o => !o.Paid && o.Amount > 248m).Select(o => new { o.Id, o.Amount }).Take(2).ToList(); // reads 3 columns
+decimal total = orders.Where(o => o.Region == "NA").Sum(o => o.Amount);                       // reads 2 columns
+var top = orders.Where(o => o.Region == "KE").OrderByDescending(o => o.Amount).ThenBy(o => o.Id).Select(o => o.Id).Take(3).ToList(); // sorting runs in memory
+
+Console.WriteLine($"page: {string.Join(", ", page)}");
+Console.WriteLine($"ZA orders: {za}, any for C-1042: {any}");
+Console.WriteLine($"unpaid over 248: {string.Join("; ", lines)}");
+Console.WriteLine($"NA total: {total}");
+Console.WriteLine($"top KE: {string.Join(", ", top)}");
+
+public class Order
+{
+    public int Id { get; set; }
+    public string Region { get; set; } = "";
+    public string Customer { get; set; } = "";
+    public decimal Amount { get; set; }
+    public bool Paid { get; set; }
+}
+```
+
+```text
+page: 164, 168, 172
+ZA orders: 25000, any for C-1042: True
+unpaid over 248: { Id = 995, Amount = 248.75 }; { Id = 1995, Amount = 248.75 }
+NA total: 3118750.00
+top KE: 999, 1999, 2999
+```
+
+| Operator | What the reader does |
+|---|---|
+| `Where`, and the condition of `Count`, `Any`, `First`, `Single`, `Last` | Becomes a filter, as in `Query<T>`: indexes and chunk statistics, with parts it can't translate checked on each object |
+| `Skip`, `Take` | The filter's offset and limit: whole chunks before the offset are skipped unread when nothing is checked per object |
+| `Count`, `LongCount`, `Any` | Answered without building objects, from indexes or chunk statistics where the filter allows |
+| `OrderBy` / `ThenBy` along the file's `sortedBy` columns | Nothing to do: rows are stored in that order (ascending, non-nullable columns; strings ordinal) |
+| `Select`; `Sum`, `Average`, `Min`, `Max` with a selector | Only the columns they use are read |
+| Everything from the first operator it can't do (`OrderByDescending`, `GroupBy`, `Join`, a `Where` after `Take`...) | Runs in memory on the rows read, as LINQ to Objects |
+
+Measured on .NET 10, 200,000 rows × 300 columns, a type mapping 9 of them (1.1.0's `Query<T>` followed by LINQ to
+Objects, against 1.2's `AsQueryable`):
+
+| Query | 1.1.0 | `AsQueryable` |
+|---|---:|---:|
+| Every row as objects | 3.2–3.7 s | 0.30 s |
+| A condition and two columns (`Where` + `Select`) | 3.6 s | 0.35–0.37 s |
+| `Count(condition)` | 3.3–3.9 s, 63 MB | 0.25 s, 56 MB |
+| `Skip(150_000).Take(10)` | 2.5–2.7 s, 63 MB | 0.05 s, 35 MB |
+| `OrderBy(o => o.Id).Take(10)` (file sorted by id) | 3.5 s, 100 MB | 0.05 s, 35 MB |
+| `Sum(o => o.Qty)` | 3.2–3.4 s | 0.25 s |
+| `First(o => o.Id == 123_456)` | 0.08–0.09 s | 0.07 s |
+
+- **Typed rows read only the columns their type maps:** a class of 9 properties over a 300-column file decodes 9.
+- **Files written with `PreserveReferencesHandling.Objects`** run the whole query in memory, because their rows refer
+  to earlier rows.
+- **Not thread-safe,** like the reader. For async code, use `QueryAsync<T>` and `RowsAsync<T>`.
+
+## Streaming
+
+```csharp
+// Writing: Serialize takes any IEnumerable<T> and never collects it
+new JazminSerializer(settings).Serialize("big.jzm", database.ReadCustomers());
+
+// Reading without a reader: one object at a time
+using var stream = File.OpenRead("big.jzm");
+foreach (var c in new JazminSerializer(settings).DeserializeEnumerable<Customer>(stream)) Process(c);
+
+// Async sources and consumers
+await foreach (var c in reader.QueryAsync<Customer>(c => c.Country == "ZA")) await SendAsync(c);
+```
+
+## JSON at the edges
+
+```csharp
+string json = JazminConvert.ToJson(bytes, settings, JazminFilter.Eq("Country", "ZA")); // for an API response
+byte[] jzm = JazminConvert.FromJson(json, settings);                                     // from an API request
+```
+
+For large results, stream them with `JazminJsonStream` instead of building a string: see
+[Converting JSON, CSV and XML](Converting-JSON-CSV-XML).
