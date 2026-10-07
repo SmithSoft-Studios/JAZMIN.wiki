@@ -1,0 +1,94 @@
+# Versions and Compatibility
+
+The JavaScript and .NET libraries share one version number, and every release of both reads and writes the same
+files. The **file format** has its own version: every 1.x release writes **format 1.0**.
+
+| Release | Date | Format | Highlights |
+|---|---|---|---|
+| **1.2.0** | 2026-10-08 | 1.0 | Memory-or-speed `priority`; `rotateKey` and `rotateOwnerKey`; .NET `AsQueryable<T>()`; serving embedded files and rendering PDFs; `Jazmin.AspNetCore`; opt-in compact indexes; streaming CSV and XML import; .NET JSON streams and tokens |
+| 1.1.0 | 2026-10-06 | 1.0 | Records sent back from phones (submission keys, browser writer, filing service); `columnArrays`; `advise`; `explain` with `analyze`; the `jazmin` CLI; `openUrl`; `compact({ regroup })` |
+| 1.0.0 | 2026-10-04 | 1.0 | The first published release |
+
+Releases before 1.0.0 (0.1–0.3) wrote pre-release draft formats. Current readers refuse those files with *"This file
+uses a pre-release JAZMIN draft format"*: write them again from their source data.
+
+## Can this version read that file?
+
+| File written by | Read by 1.0.x | Read by 1.1.x | Read by 1.2.x |
+|---|---|---|---|
+| 1.0.x | ✔ | ✔ | ✔ |
+| 1.1.x | ✔ (owner-only extras skipped) | ✔ | ✔ |
+| 1.2.x, default options | ✔ | ✔ (reads and appends) | ✔ |
+| 1.2.x with `compactIndexes: true` | ✘ refused, naming `index-deltas` | ✘ refused, naming `index-deltas` | ✔ |
+
+- **Optional additions** go into the file as new catalog fields that older readers ignore, so files stay readable
+  backwards.
+- **Anything a reader must understand** is announced as a *reader feature* in the file. A reader that doesn't know a
+  feature refuses the file with a message naming it: *"This file needs the 'x' feature, which this JAZMIN reader does not
+  support"*. The fix is to upgrade. The only feature so far is `index-deltas` (compact indexes, 1.2).
+- **Writers refuse to modify a file with a feature they don't support,** so an older writer can't damage a newer file.
+- **Use compact indexes once every reader of your files is on 1.2.** They are off by default until 2.0.
+  `update(path, { compactIndexes: false })` turns them off again for an existing file.
+
+## New in each version
+
+| Feature | Since |
+|---|---|
+| Core format: chunks, statistics, sorted and trigram indexes, encryption, access control, expiry, embedded files, several tables, append and compact, export shapes, browser reader and viewer | 1.0 |
+| Submission keys and writing files in the browser ([Sending Records Back](Sending-Records-Back)) | 1.1 |
+| `columnArrays()` for charts | 1.1 |
+| `explain(filter, { analyze: true })` | 1.1 |
+| `reader.advise()` and `jazmin advise` | 1.1 |
+| The `jazmin` command-line tool | 1.1 |
+| `JazminBrowser.openUrl()` (range requests) | 1.1 |
+| `compact({ regroup: true })` | 1.1 |
+| `reader.writtenAt`, `access.groupColumns` | 1.1 |
+| Browsers refuse a shared file's owner key | 1.1 |
+| `priority: 'memory' \| 'balanced' \| 'speed'` | 1.2 |
+| `rotateKey()` / `JazminFile.RotateKey` | 1.2 |
+| `rotateOwnerKey()` / `JazminFile.RotateOwnerKey` | 1.2 |
+| .NET `reader.AsQueryable<T>()` | 1.2 |
+| `serveFiles`, `createFileHandler`, `renderPdf`, `documentPolicy` (Node) | 1.2 |
+| `Jazmin.AspNetCore`: `MapJazminFiles` | 1.2 |
+| `compactIndexes` (opt-in; readers need 1.2) | 1.2 |
+| `importCSVFile` / `importXMLFile` and .NET `FromCsvFile` / `FromXmlFile` at any size | 1.2 |
+| .NET `JazminJsonStream` and `JazminJsonReader` | 1.2 |
+| Viewer: fonts and media from a package's allowed origins | 1.2 |
+
+## Behaviour changes to know about
+
+**1.2.0**
+- Readers refuse a file whose own JSON repeats a name (neither library writes one).
+- .NET `ToXml` declares UTF-8.
+- New files with `sortedBy` have no `sorted` index on their first sort column: chunk statistics already find its values,
+  and readers never used it. Files are smaller as a result.
+
+**1.1.0**
+- **Upgrade if you write decimals from JavaScript:** 1.0.0 could damage decimals of more than about 20 digits.
+- Browsers (the viewer and the browser reader) refuse a shared file's owner key.
+
+## Deprecated, removed in 2.0
+
+| Deprecated | Use instead | Why |
+|---|---|---|
+| Getting a key's secret with `toString()` / `ToString()` | `export()` / `Export()` | A key put into a log line or error message prints its full secret. From 2.0, `toString()` won't print it; an access key prints only its id |
+| The reader's clock option (JS `now`, .NET `JazminReadOptions.Now`) | Nothing: expiry uses the system clock | Setting it back lets an expired key open the file |
+
+.NET reports `CS0618` where the clock option is used; TypeScript-aware editors strike both through.
+
+## Platforms
+
+| Library | Needs |
+|---|---|
+| `@smithsoft-studios/jazmin` | Node.js 22 or later; ES modules; no dependencies |
+| `@smithsoft-studios/jazmin/browser` | Chrome 103, Firefox 113, Safari 16.4 or later for compression; `https://` or `localhost` for encryption |
+| `Jazmin` | .NET 10; no third-party dependencies |
+| `Jazmin.AspNetCore` | ASP.NET Core 10 |
+
+## Supported versions
+
+Security fixes go into the latest minor release: currently **1.2.x**. 1.1.x and 1.0.x users should upgrade to 1.2: the
+same file format, and no breaking changes. See [Security Model](Security-Model) for how to report a problem.
+
+The full history is in the repository's
+[CHANGELOG](https://github.com/SmithSoft-Studios/JAZMIN/blob/main/CHANGELOG.md).
