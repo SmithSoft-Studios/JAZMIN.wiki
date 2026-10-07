@@ -1,0 +1,298 @@
+# Performance and Benchmarks
+
+Every figure on this page was measured, and every benchmark can be re-run from the repository. Unless a table says
+otherwise: an Intel i7-12700H laptop (20 logical cores) under Windows 11, each figure the best of 3 runs after a
+warm-up run applied to every contender alike.
+
+**Contents:** [Headline numbers](#headline-numbers) · [Wide tables](#wide-tables-1000000-rows--300-columns) ·
+[One large file, section by section](#one-large-file-section-by-section) · [Queries](#queries-paging-counting-and-index-choice) ·
+[Shared files](#shared-files) · [LINQ](#linq-asqueryable) · [Memory and priority](#memory-and-priority) ·
+[Conversion](#conversion) · [Re-run them](#re-run-the-benchmarks) · [Measure your own data](#measure-your-own-data)
+
+## Headline numbers
+
+200,000 customer records with 8 fields.
+
+### .NET 10 (vs Newtonsoft.Json 13.0.3 and System.Text.Json)
+
+| Measure | Newtonsoft | System.Text.Json | **JAZMIN** |
+|---|---:|---:|---:|
+| File size | 30,529 KB | not measured | **1,297 KB** (deflate) / **838 KB** (brotli) |
+| File size, gzipped JSON for comparison | 3,324 KB | | |
+| File size with 3 indexes + AES-256 encryption | | | 2,235 KB |
+| Find one record by id (open the file → result) | 265 ms | 104 ms | **1.4 ms** (1.3 ms encrypted) |
+| Filter `Country == "NA" && Age > 80` | 276 ms | | **13 ms** |
+| Memory allocated for one lookup | 196 MB | | **1.1 MB** |
+| Deserialize every record | 211 ms | 91 ms | **32 ms** |
+| Serialize every record | 103 ms | 57 ms | **42 ms** (94 ms with 3 indexes) |
+
+### Node.js 24 (vs native JSON)
+
+| Measure | JSON | **JAZMIN** |
+|---|---:|---:|
+| File size | 31,307 KB (gzip: 3,338 KB) | **1,292 KB** (deflate) / **838 KB** (brotli) |
+| Find one record by id | 109 ms | **1.7 ms** (1.7 ms encrypted) |
+| Read every record | 109 ms | **45 ms** |
+| Write every record | 277 ms | **169 ms** (309 ms with 3 indexes) |
+| Broad filter matching 1 row in 8, spread through the file | 116 ms | **13 ms** |
+| Text search (`contains`) | 112 ms | **21 ms** |
+| Memory to answer a lookup (`--expose-gc`) | 42 MB | **under 0.1 MB** |
+
+On Node 26 (same day), JAZMIN takes 1.8 ms per lookup and 58 ms to read every record; `JSON.parse` is about 10% faster
+there than on Node 24.
+
+**What the numbers mean:**
+
+- **Size:** about 24× smaller than JSON and 61% smaller than *gzipped* JSON with deflate; with Brotli, 75% smaller than
+  gzipped JSON. This is regular benchmark data; expect less on very varied data.
+- **Finding records:** about 75–190× faster than parsing JSON in .NET (System.Text.Json and Newtonsoft), about 64× in Node.
+- **Reading a whole file:** faster than `JSON.parse` and System.Text.Json.
+- **Writing:** without indexes, faster than `JSON.stringify` and both .NET serializers, while also compressing. With 3
+  indexes: a little faster than Newtonsoft, about 1.6× System.Text.Json, and about 1.1× `JSON.stringify`.
+
+**History:** measured 5 October 2026 and re-run for 1.1.0 on 6 October, every figure within 10%. Since 1.0.0, query
+planning took lookups from 2.7 to 1.7 ms in Node and from 3.7 to 1.9 ms in .NET, and the filter from 56 to 13 ms and
+from 40 to 13 ms. In 1.2.0, .NET readers of files with the same columns share their compiled row code, which took the
+.NET lookup from about 2.0 to 1.4 ms. Checked again for 1.2.0 on 7 October against 1.1.0 side by side (runs
+alternating, on a busier machine): Node unchanged within noise; .NET lookups 2.6–2.7 ms (1.1.0) against 1.9 ms (1.2.0);
+file sizes identical.
+
+## Wide tables: 1,000,000 rows × 300 columns
+
+300 million values: a table nobody can hold in memory as JSON. Written and read as streams on both sides, each test in
+its own process; JSON read with each platform's streaming parser. Memory is the peak working set of the process.
+
+| Measure | JSON (Node) | **JAZMIN (Node)** | JSON (.NET 10, System.Text.Json) | **JAZMIN (.NET 10)** |
+|---|---:|---:|---:|---:|
+| File size | 6,346 MB (gzip 1,393 MB) | **643 MB** | 6,212 MB | **649 MB** |
+| Open the file | — | **0.01 s**, 63 MB | — | **0.03 s**, 34 MB |
+| Look up one id | 52.0 s, 291 MB | **0.03 s**, 76 MB | 24.1 s, 47 MB | **0.08 s**, 45 MB |
+| Sum 3 of the 300 columns | 70.6 s, 293 MB | **3.4 s**, 121 MB | 35.5 s, 47 MB | **1.1 s**, 67 MB |
+| Filter on 2 columns | 75.4 s, 293 MB | **3.4 s**, 134 MB | 33.5 s, 49 MB | **1.2 s**, 67 MB |
+| Read every row | 100.2 s, 292 MB | **15.9 s**, 204 MB (98 MB¹) | 38.2 s, 47 MB | **10.4 s**, 64 MB |
+| Write | 81.8 s, 251 MB | **69 s**, 338 MB² | 14.8 s, 48 MB | **11.3 s**, 144 MB |
+
+Times include generating the rows, done the same way on both sides. Repeated runs vary by up to 20%. ¹ With
+`node --max-semi-space-size=8`. ² With 2 worker threads (the default); on the main thread only, 90 s, 319 MB.
+
+- **Reads decode only the columns a query uses,** and chunk statistics load per column on demand, so opening costs the
+  same however many columns there are.
+- **.NET** keeps values in typed arrays until you read them, decodes chunks ahead on worker threads within a memory
+  budget, and encodes, compresses and encrypts on worker threads when writing.
+- **Node** keeps about 11 MB alive during a full scan; most of the rest is garbage V8 hasn't collected yet.
+
+## One large file, section by section
+
+A 271 MB JSON file of 1.37 million statement lines in 5,000 sections (about 274 lines each), one PDF per section:
+
+| | Reload the JSON per section | **JAZMIN** |
+|---|---:|---:|
+| Time to get one section | 1.3 s | **0.3–0.4 ms** (p99: 3.4 ms) |
+| All 5,000 sections | ≈ 1.8 hours | **1.5–2 s** |
+| Peak memory of the process | 1,659 MB | **73–85 MB** (an idle Node process is ~50 MB) |
+| One-off conversion | — | 9 s, 71 MB peak, file 23.6 MB |
+
+Against *streaming* JSON readers (Newtonsoft `JsonTextReader`, System.Text.Json `DeserializeAsyncEnumerable`, a Node
+streaming parser), which fix JSON's memory problem but not its access problem:
+
+| Same 271 MB file | Streaming JSON | **JAZMIN** |
+|---|---:|---:|
+| Section near the start | 2–48 ms | **0.3–1.8 ms** |
+| Section in the middle | 0.7–1.3 s | **0.3–1.8 ms** |
+| Section at the end | 1.3–2.6 s | **0.3–1.8 ms** |
+| All 5,000 sections, one at a time | ≈ 1.2–1.7 hours | **1.4–2.3 s** |
+| Memory allocated per section (.NET) | up to 416 MB (STJ), 747 MB (Newtonsoft) | **≈ 3 MB** |
+| Full sequential read, Node | 3.2 s | **1.3 s** |
+| Full sequential read, .NET, raw rows | STJ 1.2 s, Newtonsoft 1.7 s | **0.9 s** |
+| Full sequential read, .NET, into C# objects | STJ **1.2 s**, Newtonsoft 1.7 s | 1.4 s |
+
+The only case where streaming JSON leads is reading *everything once* into C# objects with System.Text.Json, by about
+15%.
+
+## Queries: paging, counting and index choice
+
+200,000 transactions (`npm run bench:proposals`), bytes read and time per query, 1.0.0 against 1.2.0:
+
+| Query | 1.0.0 | 1.2.0 |
+|---|---:|---:|
+| Deep page (offset 150,000) | 3,563 KB, 59 ms | **97 KB, 1.7 ms** |
+| Newest 50 rows | 4,709 KB, 78 ms | **82 KB, 1.5 ms** |
+| A page of one account's rows after a time (file sorted by account) | 3,785 KB, 109 ms | **102 KB, 2.2 ms** |
+| One day across all accounts | 7,467 KB, 206 ms | **4,938 KB, 70 ms** |
+| 12 monthly counts over a year (file sorted by time) | 5,771 KB, 104 ms | **1,062 KB, 15 ms** |
+| One account's count (sorted by time, `account` indexed) | 4,766 KB, 81 ms | **57 KB, 1.2 ms** |
+
+| Fetching one day's 549 rows by position | Read | Time |
+|---|---:|---:|
+| In time order, as they came | 53,815 KB | 673 ms |
+| Sorted by position first | **4,895 KB** | **62 ms** |
+
+| Sorted index over unique values, open + one lookup (Node) | Index in one piece (before 1.0) | Index in pages |
+|---|---:|---:|
+| 1,000,000 rows | 149 ms, 189 MB, 7.6 MB read | **8.5 ms, 56 MB, 72 KB read** |
+| 5,000,000 rows | 886 ms, 730 MB, 36 MB read | **10.6 ms, 58 MB, 110 KB read** |
+
+| Compact indexes (New in 1.2), 200,000 rows, indexes on an id, a code and a date | Off | On |
+|---|---:|---:|
+| File size | 4.5 MB | **1.8 MB** |
+| Lookup time | | 5–16% less |
+
+| Column arrays, 200,000 rows of a date and an amount, memory kept | Row objects | `columnArrays()` |
+|---|---:|---:|
+| Node | 30.7 MB | **3.3 MB** |
+| Browser reader | 34.8 MB | **3.8 MB** |
+
+`columnArrays()` over one million rows of two columns: 121–135 ms in Node, 300–305 ms in the browser reader.
+
+## Shared files
+
+1.37M lines, 5,000 sections, one client key per section:
+
+| | JavaScript | .NET |
+|---|---:|---:|
+| Write | 2.0 s | 1.2 s |
+| Client: open the file + read their section | 1.7 ms | 1.6 ms |
+| Owner: open the file + read one section | 2.1 ms | 1.8 ms |
+| Owner: each further section, file open | 0.27 ms | 0.21 ms |
+
+| Owner: find one record by id among 250,000 | JavaScript | .NET |
+|---:|---:|---:|
+| 100 partitions | 1.7 ms (4.9 ms without the chunk map) | 3.1 ms (5.0 ms without) |
+| 1,000 partitions | 2.0 ms (49 ms without) | 2.7 ms (28 ms without) |
+
+- A client's open stays about the same however many keys the file has: **1.4 ms in .NET with 1, 5,000 or 50,000 keys**.
+- A one-record append takes about the same with 1,000 partitions as with 100 (JavaScript 16 and 12 ms, .NET 23 and 14 ms).
+- Changing one section of the 1.37M-row file: `update()` 2.7 s, **`append()` 63 ms**.
+- A year of syncs (50 people, 37,500 appends), compacted with `regroup`: 538 KB and 50 chunks instead of 7,241 KB and
+  37,500; one person's 3,000 rows read 10 KB in 2 ms instead of 125 KB in 23 ms.
+- Filing a batch of returned records: 20–25 ms, whether 1 record or 50, and with 10,000 or 250,000 records in the file.
+- Key rotation without decoding rows, 176 MB file: 0.7 s (Node, 138 MB; .NET, 45 MB), against 14–33 s for a rewrite.
+
+## LINQ: `AsQueryable`
+
+.NET 10, 200,000 rows × 300 columns, a type mapping 9 of them; 1.1.0's `Query<T>` followed by LINQ to Objects, against
+1.2's `AsQueryable`:
+
+| Query | 1.1.0 | `AsQueryable` |
+|---|---:|---:|
+| Every row as objects | 3.2–3.7 s | **0.30 s** |
+| `Where` + `Select` of two columns | 3.6 s | **0.35–0.37 s** |
+| `Count(condition)` | 3.3–3.9 s, 63 MB | **0.25 s, 56 MB** |
+| `Skip(150_000).Take(10)` | 2.5–2.7 s, 63 MB | **0.05 s, 35 MB** |
+| `OrderBy(o => o.Id).Take(10)` (file sorted by id) | 3.5 s, 100 MB | **0.05 s, 35 MB** |
+| `Sum(o => o.Qty)` | 3.2–3.4 s | **0.25 s** |
+| `First(o => o.Id == 123_456)` | 0.08–0.09 s | 0.07 s |
+
+## Memory and priority
+
+200,000 rows × 300 columns, medians of 3–5 runs, each in its own process, peak memory of the process:
+
+| | `memory` | `balanced` (default) | `speed` |
+|---|---:|---:|---:|
+| .NET: sum 3 columns | 0.76 s, **49 MB** | 0.27 s, 54 MB | **0.19 s**, 65 MB |
+| .NET: filter on 2 columns | 0.74 s, **49 MB** | 0.26 s, 54 MB | **0.19 s**, 65 MB |
+| .NET: read every row | 2.33 s, 60 MB | 2.29 s, 60 MB | **2.10 s**, 95 MB |
+| .NET: write | 11.2 s, **68 MB** | 4.3 s, 79 MB | 4.5 s, 82 MB |
+| Node: sum 3 columns (`columnArrays`) | 0.66 s, **125 MB** | 0.66 s, 125 MB | **0.24 s**, 196 MB |
+| Node: filter on 2 columns | 0.70 s, **96 MB** | 0.70 s, 96 MB | **0.23 s**, 162 MB |
+| Node: read every row | 4.80 s, **226 MB** | 4.80 s, 226 MB | **4.34 s**, 256 MB |
+| Node: write | 19.6 s, **233 MB** | 15.0 s, 257 MB | as balanced |
+
+| Node, 1M × 300 columns | Default | `--max-semi-space-size=8` |
+|---|---:|---:|
+| Read every row | 15.9 s, 204 MB | 16.1 s, **98 MB** |
+| Sum 3 columns | 3.4 s, 121 MB | 3.2 s, 118 MB |
+| Write | 87.1 s, 299 MB | 86.1 s, 302 MB |
+
+## Conversion
+
+| A 1 GB file | CSV (10 million rows) | XML (4.6 million rows) |
+|---|---:|---:|
+| .NET | 14 s, **63 MB** | 11 s, **65 MB** |
+| Node, `--max-old-space-size=64 --max-semi-space-size=2` | 44 s, **92 MB** | 48 s, **86 MB** |
+| Node, default flags | 32 s, 316 MB | 41 s, 250 MB |
+
+| Export shapes, 1M transactions for 10,000 clients, nested lines | Node | .NET |
+|---|---:|---:|
+| File sorted by the grouping column | 2.3 s | 1.8 s, 66 MB |
+| Not sorted | 8.7 s | 5.6 s, 153 MB |
+
+| Rows as JSON (.NET), 200,000 × 300 columns (1.3 GB of JSON) | Time | Memory |
+|---|---:|---:|
+| `JazminJsonStream` | 7.1 s | 63 MB |
+| `JazminJsonReader` (120 million tokens) | 4.8 s | 62 MB |
+| `DeserializeAsyncEnumerable` over the stream | 13 s | 70 MB |
+
+| Several tables: 20,000 clients, 300,000 transactions (Node) | Flat | Two tables |
+|---|---:|---:|
+| File size | 3.70 MB | **3.39 MB** |
+| Write | 1.28 s | **0.94 s** |
+| Read every transaction | 176 ms | **145 ms** |
+
+## Re-run the benchmarks
+
+From a clone of [the repository](https://github.com/SmithSoft-Studios/JAZMIN):
+
+| Benchmark | Node (in `js/`) | .NET (in `dotnet/`) |
+|---|---|---|
+| Headline (200,000 records vs JSON) | `npm run bench` | `dotnet run -c Release -f net10.0 --project bench/Jazmin.Benchmarks` |
+| Wide tables | `node bench/wide.js 1000000 300` | `dotnet run -c Release -f net10.0 --project bench/Jazmin.Benchmarks -- wide 1000000 300` |
+| Sections of one large file | `node bench/sections.js 300 5000` | `... -- streaming statements.json 5000` |
+| Shared files | `node bench/access.js` | `... -- access` |
+| Typical statement queries (bytes, rows, time) | `npm run bench:proposals` | |
+| Filing returned records | `npm run bench:filing` | |
+
+Each measurement runs in its own process and reports time and peak memory. Run .NET benchmarks with `-c Release`;
+debug builds are several times slower.
+
+## Measure your own data
+
+Timings depend on the machine, so this script prints them rather than checking them. Run it on your own data shape by
+changing the row generator:
+
+```js
+import { performance } from 'node:perf_hooks';
+import { open, write } from '@smithsoft-studios/jazmin';
+
+const rows = Array.from({ length: 200_000 }, (_, i) => ({
+  id: i + 1, name: `Customer ${i + 1}`, country: ['ZA', 'NA', 'BW', 'KE'][i % 4], age: 18 + (i % 70), balance: (i * 7919) % 100000 / 100,
+}));
+// Like the published benchmarks: a warm-up run, then the best of 5
+const time = (label, fn) => {
+  let result = fn();
+  let best = Infinity;
+  for (let run = 0; run < 5; run++) {
+    const start = performance.now();
+    result = fn();
+    best = Math.min(best, performance.now() - start);
+  }
+  console.log(label.padEnd(28), `${best.toFixed(1)} ms`);
+  return result;
+};
+
+const json = time('JSON.stringify', () => JSON.stringify(rows));
+const jzm = time('JAZMIN write', () => write(null, rows, { sortedBy: ['id'], indexes: { country: 'sorted' } }));
+console.log('sizes'.padEnd(28), `${Math.round(json.length / 1024)} KB JSON, ${Math.round(jzm.length / 1024)} KB JAZMIN`);
+time('JSON: find one by id', () => JSON.parse(json).find((r) => r.id === 123_456));
+time('JAZMIN: find one by id', () => [...open(jzm).find({ id: 123_456 })]);
+time('JSON: filter', () => JSON.parse(json).filter((r) => r.country === 'NA' && r.age > 80).length);
+time('JAZMIN: filter', () => open(jzm).count({ country: 'NA', age: { gt: 80 } }));
+```
+
+One run on the benchmark laptop (7 October 2026, Node 24):
+
+```console
+JSON.stringify               43.7 ms
+JAZMIN write                 163.4 ms
+sizes                        15363 KB JSON, 1115 KB JAZMIN
+JSON: find one by id         48.4 ms
+JAZMIN: find one by id       1.0 ms
+JSON: filter                 48.7 ms
+JAZMIN: filter               12.7 ms
+```
+
+Writing costs more than `JSON.stringify` here because JAZMIN also builds an index and compresses; the JSON would still
+need gzip and encryption to compare like with like. Every read is faster.
+
+For a measured view of what a query *reads* (bytes, chunks, columns) rather than its time, use
+`explain(filter, { analyze: true })`: see [Reading and Querying](Reading-and-Querying#seeing-what-a-query-reads).
