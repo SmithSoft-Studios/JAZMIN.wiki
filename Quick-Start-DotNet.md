@@ -25,7 +25,7 @@ var customers = new List<Customer>
 
 byte[] bytes = JazminConvert.SerializeObject(customers);
 List<Customer> back = JazminConvert.DeserializeObject<List<Customer>>(bytes)!;
-Console.WriteLine($"{back.Count} customers, {bytes.Length} bytes");
+Console.WriteLine($"{back.Count} customers round-tripped");
 Console.WriteLine($"{back[1].Name}: {back[1].Balance}");
 
 public class Customer
@@ -39,7 +39,7 @@ public class Customer
 ```
 
 ```text
-2 customers, 563 bytes
+2 customers round-tripped
 Bob Smith: 99.10
 ```
 

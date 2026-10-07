@@ -1,0 +1,1 @@
+JAZMIN 1.2 · file format 1.0 · [Repository](https://github.com/SmithSoft-Studios/JAZMIN) · [npm](https://www.npmjs.com/package/@smithsoft-studios/jazmin) · [NuGet](https://www.nuget.org/packages/Jazmin) · MIT license · Examples in this wiki are run and checked by `tools/check-examples.mjs`

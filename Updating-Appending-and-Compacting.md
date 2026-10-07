@@ -69,7 +69,8 @@ for (let day = 0; day < 5; day++) {
 }
 state('after 5 appends');
 
-console.log(compact('invoices.jzm'));
+const { rowCount, bytesBefore, bytesAfter } = compact('invoices.jzm');
+console.log(`compacted: ${rowCount} rows, ${Math.round(bytesBefore / 1024)} KB -> ${Math.round(bytesAfter / 1024)} KB`);
 state('after compact');
 
 // In a sortedBy file, appended rows (upserts too) must sort after the existing rows
@@ -93,12 +94,7 @@ written          10000 rows, 0 appends, 0 deleted waiting, 53 KB, invoice 5000: 
 }
 after update     9801 rows, 0 appends, 0 deleted waiting, 51 KB, invoice 5000: paid
 after 5 appends  9807 rows, 5 appends, 4 deleted waiting, 53 KB, invoice 5000: paid
-{
-  rowCount: 9807,
-  bytesBefore: 54345,
-  bytesAfter: 51876,
-  expiredGrantsRemoved: 0
-}
+compacted: 9807 rows, 53 KB -> 51 KB
 after compact    9807 rows, 0 appends, 0 deleted waiting, 51 KB, invoice 5000: paid
 Row 2 is out of order for sortedBy [id]. Appended rows must sort after the existing rows; use update() to insert them in the middle
 1 row corrected by update()
@@ -134,13 +130,13 @@ var appended = JazminFile.Append("invoices.jzm", new JazminAppend
 Console.WriteLine(appended);
 
 var compacted = JazminFile.Compact("invoices.jzm");
-Console.WriteLine($"{compacted.RowCount} rows, {compacted.BytesBefore} -> {compacted.BytesAfter} bytes");
+Console.WriteLine($"{compacted.RowCount} rows; {(compacted.BytesAfter < compacted.BytesBefore ? "smaller" : "no smaller")} after compacting");
 ```
 
 ```text
 JazminUpdateResult { RowCount = 981, Inserted = 0, Updated = 1, Deleted = 19, ExpiredGrantsRemoved = 0 }
 JazminAppendResult { RowCount = 982, Inserted = 1, Updated = 0, Deleted = 0, AppendCount = 1, DeletedRowCount = 0, Compacted = False, ExpiredGrantsRemoved = 0 }
-982 rows, 652 -> 370 bytes
+982 rows; smaller after compacting
 ```
 
 ## Rules and guarantees
