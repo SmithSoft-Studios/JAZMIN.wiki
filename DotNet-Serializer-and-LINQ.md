@@ -372,6 +372,11 @@ A collection member (`List<Department>` below) is one JSON column. A query that 
 department, employee and project in it. To read nested details piece by piece, keep them in their own
 [tables](Several-Tables).
 
+**JSON columns, read straight into your types (1.3.0).** A JSON column is deserialized from its stored UTF-8 directly
+into the property's type, with no text or `JsonNode` in between. An untyped row still gives a `JsonNode`, made when the
+value is first read. On 200,000 orders whose customer and items are JSON columns, the report in
+[Performance](Performance-and-Benchmarks) went from 6.8 s and 1.6 GB allocated (1.2.0) to 3.1 s and 965 MB.
+
 ```csharp
 using Jazmin;
 using Jazmin.Serialization;

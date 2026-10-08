@@ -119,6 +119,15 @@ query returns are decoded only for matching rows:
 | `order_id in` 2,000 ids (4,971 rows) | 774 ms | **347 ms** | 344 ms, 375 MB allocated | **261 ms, 132 MB** |
 | One product's lines (2,474 rows) | 1,106 ms | **344 ms** | 369 ms, 318 MB allocated | **231 ms, 130 MB** |
 
+**.NET JSON columns (1.3.0)** are read from their stored UTF-8 straight into typed members:
+
+| A LINQ report over 200,000 orders (customer and items as JSON columns) | Time | Allocated |
+|---|---:|---:|
+| JAZMIN 1.2.0 | 6.8 s | 1,629 MB |
+| JAZMIN 1.3.0 | **3.1 s** | **965 MB** |
+| System.Text.Json, the same data as one JSON file | 4.4 s | 828 MB |
+| System.Text.Json, streamed | 2.8 s | 638 MB |
+
 **.NET LINQ (1.3.0)** reads only the columns a query uses, through `GroupBy`, `SelectMany`, `Join` and anonymous
 objects: grouping 200,000 orders by region and summing amounts went from 1.1 s and 261 MB to 0.25 s and 57 MB
 ([details](DotNet-Serializer-and-LINQ#only-the-columns-a-query-uses-130)).
