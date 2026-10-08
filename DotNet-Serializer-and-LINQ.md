@@ -270,7 +270,7 @@ top KE: 999, 1999, 2999
 | `Count`, `LongCount`, `Any` | Answered without building objects, from indexes or chunk statistics where the filter allows |
 | `OrderBy` / `ThenBy` along the file's `sortedBy` columns | Nothing to do: rows are stored in that order (ascending, non-nullable columns; strings ordinal) |
 | `Select`; `Sum`, `Average`, `Min`, `Max` with a selector | Only the columns they use are read |
-| Everything from the first operator it can't do (`OrderByDescending`, `GroupBy`, `Join`, a `Where` after `Take`...) | Runs in memory on the rows read, as LINQ to Objects |
+| Everything from the first operator it can't do (`OrderByDescending`, `GroupBy`, `Join`, a `Where` after `Take`...) | Runs in memory on the rows read, as LINQ to Objects. From 1.3.0 the rows are read with only the columns the whole query uses (below) |
 
 ### Across tables: lambda and query syntax
 
@@ -354,9 +354,120 @@ Objects, against 1.2's `AsQueryable`):
 | `First(o => o.Id == 123_456)` | 0.08–0.09 s | 0.07 s |
 
 - **Typed rows read only the columns their type maps:** a class of 9 properties over a 300-column file decodes 9.
+- **Only the columns a query uses (1.3.0),** wherever it uses them: see below.
 - **Files written with `PreserveReferencesHandling.Objects`** run the whole query in memory, because their rows refer
   to earlier rows.
 - **Not thread-safe,** like the reader. For async code, use `QueryAsync<T>` and `RowsAsync<T>`.
+
+### Only the columns a query uses (1.3.0)
+
+From 1.3.0, `AsQueryable<T>()` reads only the columns of the members a query uses, wherever it uses them:
+- in `Where`, `Select`, `SelectMany`, `GroupBy`, `Join` and nested queries;
+- through anonymous objects and groups (`g.OrderByDescending(x => x.Revenue).First().Project`);
+- in a `Join` with another table, or the same one: each side reads only the columns used of it.
+
+Before 1.3.0, only queries ending in `Select` or an aggregate read fewer columns.
+
+A collection member (`List<Department>` below) is one JSON column. A query that uses it reads that column whole: every
+department, employee and project in it. To read nested details piece by piece, keep them in their own
+[tables](Several-Tables).
+
+```csharp
+using Jazmin;
+using Jazmin.Serialization;
+
+var companies = new[] { "Acme", "Bolt" }.Select((name, c) => new Company
+{
+    Name = name,
+    Founded = 1990 + c,
+    Departments = [.. new[] { "Sales", "Build" }.Select((d, i) => new Department
+    {
+        Name = d,
+        Employees = [.. Enumerable.Range(0, 2).Select(e => new Employee
+        {
+            Name = $"{name} {d} {e}",
+            Role = e == 0 ? "Lead" : "Member",
+            Salary = 1000m * (e + 1),
+            Projects = [new() { Name = $"{d} {c}{e}", Category = i == 0 ? "Product" : "Service", Revenue = 6_000m * (c + i + e + 1) }],
+        })],
+    })],
+}).ToList();
+File.WriteAllBytes("companies.jzm", JazminConvert.SerializeObject(companies));
+
+using var reader = JazminReader.Open("companies.jzm");
+var report = reader.AsQueryable<Company>()                      // reads one column: Departments
+    .SelectMany(c => c.Departments)
+    .SelectMany(d => d.Employees, (d, e) => new { Department = d.Name, Employee = e })
+    .SelectMany(x => x.Employee.Projects, (x, p) => new
+    {
+        Employee = x.Employee.Name,
+        x.Department,
+        x.Employee.Role,
+        x.Employee.Salary,
+        Project = p.Name,
+        p.Category,
+        p.Revenue,
+    })
+    .Where(x => x.Revenue > 10_000)
+    .GroupBy(x => new { x.Department, x.Category })
+    .Select(g => new
+    {
+        g.Key.Department,
+        g.Key.Category,
+        Revenue = g.Sum(x => x.Revenue),
+        Employees = g.Select(x => x.Employee).Distinct().Count(),
+        TopProject = g.OrderByDescending(x => x.Revenue).First().Project,
+    })
+    .OrderByDescending(x => x.Revenue);
+foreach (var line in report) Console.WriteLine(line);
+
+public class Company
+{
+    public string Name { get; set; } = "";
+    public int Founded { get; set; }
+    public List<Department> Departments { get; set; } = [];
+}
+
+public class Department
+{
+    public string Name { get; set; } = "";
+    public List<Employee> Employees { get; set; } = [];
+}
+
+public class Employee
+{
+    public string Name { get; set; } = "";
+    public string Role { get; set; } = "";
+    public decimal Salary { get; set; }
+    public List<Project> Projects { get; set; } = [];
+}
+
+public class Project
+{
+    public string Name { get; set; } = "";
+    public string Category { get; set; } = "";
+    public decimal Revenue { get; set; }
+}
+```
+
+```text
+{ Department = Build, Category = Service, Revenue = 72000, Employees = 4, TopProject = Build 11 }
+{ Department = Sales, Category = Product, Revenue = 42000, Employees = 3, TopProject = Sales 11 }
+```
+
+**Every column is read** when the rows themselves may be used in ways the query doesn't show:
+- you receive them, or call `ToList()` before the rest of the query;
+- they're passed to a method or formatted, or a method of the row is called;
+- they're compared or sorted whole (`Distinct()`, `Union`, a `GroupBy` key of whole rows), or cast;
+- a computed property is used.
+
+Results are the same either way. On 200,000 orders of 10 members:
+
+| Query | 1.2.0 | 1.3.0 |
+|---|---:|---:|
+| `GroupBy(o => o.Region).Select(g => new { g.Key, Total = g.Sum(o => o.Amount) })` | 1.1 s, 261 MB | **0.25 s, 57 MB** |
+| `Where` + `GroupBy` on two keys, top product per group | 130 ms, 54 MB | **92 ms, 23 MB** |
+| `SelectMany` over a list member (one JSON column, parsed whole) | 514 ms, 274 MB | 502 ms, 183 MB |
 
 ## Streaming
 

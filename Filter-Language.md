@@ -42,6 +42,11 @@ the values in order: 20,000 values against 100,000 rows take 18 ms in Node and 3
 was compared with every listed value: the same query took 24 s and 7.3 s. On 1.2, keep `in` lists to a few hundred
 values. In .NET, LINQ's `ids.Contains(x.Id)` becomes an `in` condition.
 
+**Selective filters return whole rows cheaply (1.3.0).** A filtered query decodes the filter's columns first. It
+decodes the columns it returns only for chunks with matching rows, and makes their text, decimal, json and binary
+values only for those rows. On 2.5M order lines, returning every column of one product's 2,474 lines takes 344 ms in
+Node (1.1 s before) and 231 ms in .NET (369 ms before).
+
 ## Every operator, run
 
 ```js

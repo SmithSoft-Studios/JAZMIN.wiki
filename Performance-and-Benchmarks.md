@@ -111,6 +111,18 @@ The only case where streaming JSON leads is reading *everything once* into C# ob
 
 ## Queries: paging, counting and index choice
 
+**Selective filters returning whole rows (1.3.0).** 2.5M order lines, every column returned, best of 3. The columns a
+query returns are decoded only for matching rows:
+
+| Query | Node 1.2 | Node 1.3 | .NET 1.2 | .NET 1.3 |
+|---|---:|---:|---:|---:|
+| `order_id in` 2,000 ids (4,971 rows) | 774 ms | **347 ms** | 344 ms, 375 MB allocated | **261 ms, 132 MB** |
+| One product's lines (2,474 rows) | 1,106 ms | **344 ms** | 369 ms, 318 MB allocated | **231 ms, 130 MB** |
+
+**.NET LINQ (1.3.0)** reads only the columns a query uses, through `GroupBy`, `SelectMany`, `Join` and anonymous
+objects: grouping 200,000 orders by region and summing amounts went from 1.1 s and 261 MB to 0.25 s and 57 MB
+([details](DotNet-Serializer-and-LINQ#only-the-columns-a-query-uses-130)).
+
 200,000 transactions (`npm run bench:proposals`), bytes read and time per query, 1.0.0 against 1.2.0:
 
 | Query | 1.0.0 | 1.2.0 |

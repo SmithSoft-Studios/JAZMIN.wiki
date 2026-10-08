@@ -57,6 +57,8 @@ uses a pre-release JAZMIN draft format"*: write them again from their source dat
 | Viewer: fonts and media from a package's allowed origins | 1.2 |
 | Export shapes across tables: `$from`, `$on`, `$one` ([Export Shapes](Export-Shapes#nest-rows-from-other-tables-130)) | 1.3 (next) |
 | Long `in` lists checked with a hash set | 1.3 (next) |
+| Filtered queries decode the columns they return only for matching rows | 1.3 (next) |
+| .NET LINQ reads only the columns the whole query uses | 1.3 (next) |
 | Export shapes: `priority: 'speed'` collects unsorted groups in batches of 1,000,000 rows | 1.3 (next) |
 
 ## Behaviour changes to know about
