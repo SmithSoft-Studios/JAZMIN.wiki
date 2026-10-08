@@ -123,6 +123,14 @@ C1 ABC Corp: 1250.50
 C2 Test Ltd: 20000
 ```
 
+## Nested output across tables
+
+- **Export shapes (1.3.0)** nest rows from several tables in one JSON or XML export: each customer with their orders,
+  each order's lines and each line's product. Sort each linked table by its link and every table is read once. See
+  [Export Shapes](Export-Shapes#nest-rows-from-other-tables-130).
+- **.NET LINQ** works on each table through `AsQueryable<T>()`, in lambda or query syntax. See
+  [Across tables](DotNet-Serializer-and-LINQ#across-tables-lambda-and-query-syntax).
+
 ## Access control across tables
 
 Partition names and column-group names are shared by every table of a file, so a key granted client `C1` sees

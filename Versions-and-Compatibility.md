@@ -5,6 +5,7 @@ files. The **file format** has its own version: every 1.x release writes **forma
 
 | Release | Date | Format | Highlights |
 |---|---|---|---|
+| 1.3.0 | not yet released | 1.0 | Export shapes across tables (`$from`, `$on`, `$one`); fast long `in` lists; Node shapes 2–2.6× faster |
 | **1.2.0** | 2026-10-08 | 1.0 | Memory-or-speed `priority`; `rotateKey` and `rotateOwnerKey`; .NET `AsQueryable<T>()`; serving embedded files and rendering PDFs; `Jazmin.AspNetCore`; opt-in compact indexes; streaming CSV and XML import; .NET JSON streams and tokens |
 | 1.1.0 | 2026-10-06 | 1.0 | Records sent back from phones (submission keys, browser writer, filing service); `columnArrays`; `advise`; `explain` with `analyze`; the `jazmin` CLI; `openUrl`; `compact({ regroup })` |
 | 1.0.0 | 2026-10-04 | 1.0 | The first published release |
@@ -54,6 +55,9 @@ uses a pre-release JAZMIN draft format"*: write them again from their source dat
 | `importCSVFile` / `importXMLFile` and .NET `FromCsvFile` / `FromXmlFile` at any size | 1.2 |
 | .NET `JazminJsonStream` and `JazminJsonReader` | 1.2 |
 | Viewer: fonts and media from a package's allowed origins | 1.2 |
+| Export shapes across tables: `$from`, `$on`, `$one` ([Export Shapes](Export-Shapes#nest-rows-from-other-tables-130)) | 1.3 (next) |
+| Long `in` lists checked with a hash set | 1.3 (next) |
+| Export shapes: `priority: 'speed'` collects unsorted groups in batches of 1,000,000 rows | 1.3 (next) |
 
 ## Behaviour changes to know about
 

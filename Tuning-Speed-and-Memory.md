@@ -117,6 +117,8 @@ using var writer = JazminWriter.Create(path, columns, new JazminWriteOptions { P
 | .NET writes | The calling thread only | One thread per processor, up to 16 | As balanced |
 | Node writes | This thread only | Up to 2 worker threads | As balanced |
 | Node reads | This thread | This thread | Next chunks decompressed on up to 4 worker threads |
+| [Export shapes](Export-Shapes) over unsorted groups | Batches of 100,000 rows | Batches of 100,000 rows | Batches of 1,000,000 rows (1.3.0) |
+| [Export shapes across tables](Export-Shapes#nest-rows-from-other-tables-130) (1.3.0) | Linked tables up to 10,000 rows kept by key; others per 2,500 parents | Up to 100,000 rows; per 10,000 parents | Up to 1,000,000 rows; per 20,000 parents |
 
 Measured on 200,000 rows × 300 columns: `memory` keeps .NET narrow queries to 49 MB (about 3× slower); `speed` makes
 Node queries of a few columns about 2.8× as fast and .NET about 30% faster, for 15–70 MB more. Full tables are in

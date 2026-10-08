@@ -216,6 +216,20 @@ The only case where streaming JSON leads is reading *everything once* into C# ob
 |---|---:|---:|
 | File sorted by the grouping column | 2.3 s | 1.8 s, 66 MB |
 | Not sorted | 8.7 s | 5.6 s, 153 MB |
+| 1.3.0: sorted | 1.9 s, 147 MB | 1.6–1.8 s, 69 MB |
+| 1.3.0: not sorted, `priority: 'speed'` | 4.0 s, 559 MB | 5.3 s, 381 MB |
+
+| Export shapes across tables (1.3.0): 100,000 customers, 1M orders, 2.5M lines (360 MB of JSON) | Node | .NET |
+|---|---:|---:|
+| Each linked table sorted by its link | 7.2 s, 220 MB | 4.5 s, 84 MB |
+| The same, one customer | 0.08 s | 0.17 s |
+| Orders and lines in time order (batches), by default | 27 s, 578 MB | 19 s, 238 MB |
+| For comparison: the three tables exported one by one | 4.8 s, 200 MB | 2.6 s, 70 MB |
+
+| An `in` list of 20,000 values against 100,000 rows | Node | .NET |
+|---|---:|---:|
+| 1.2.0 (each row compared with every value) | 24 s | 7.3 s |
+| 1.3.0 (a hash set) | **18 ms** | **36 ms** |
 
 | Rows as JSON (.NET), 200,000 × 300 columns (1.3 GB of JSON) | Time | Memory |
 |---|---:|---:|

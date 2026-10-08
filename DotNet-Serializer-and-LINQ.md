@@ -272,6 +272,74 @@ top KE: 999, 1999, 2999
 | `Select`; `Sum`, `Average`, `Min`, `Max` with a selector | Only the columns they use are read |
 | Everything from the first operator it can't do (`OrderByDescending`, `GroupBy`, `Join`, a `Where` after `Take`...) | Runs in memory on the rows read, as LINQ to Objects |
 
+### Across tables: lambda and query syntax
+
+Each table of a file with [several tables](Several-Tables) has its own `AsQueryable<T>()`. Lambda (method) syntax and
+query syntax both work, and the reader runs the filter, the columns and the order it can.
+
+```csharp
+using Jazmin;
+using Jazmin.Query;
+using Jazmin.Serialization;
+
+using (var writer = JazminWriter.Create("clients.jzm", new JazminWriteOptions
+{
+    Tables =
+    [
+        new JazminTable("clients", [new JazminColumn("clientId", JazminType.String), new JazminColumn("name", JazminType.String)]) { SortedBy = ["clientId"] },
+        new JazminTable("transactions", [new JazminColumn("clientId", JazminType.String), new JazminColumn("amount", JazminType.Float)]) { SortedBy = ["clientId"] },
+    ],
+}))
+{
+    writer.WriteValues("C1", "Acme");
+    writer.WriteValues("C2", "Bolt");
+    writer.StartTable("transactions");
+    writer.WriteValues("C1", 10.0);
+    writer.WriteValues("C1", 5.0);
+    writer.WriteValues("C2", 7.0);
+}
+
+using var clients = JazminReader.Open("clients.jzm");
+using var transactions = clients.OpenTable("transactions");             // the same open file
+var camel = new JazminSerializerSettings { NamingStrategy = JazminNamingStrategy.CamelCase }; // ClientId -> clientId
+var clientRows = clients.AsQueryable<Client>(camel);
+var transactionRows = transactions.AsQueryable<Transaction>(camel);
+
+string name = clientRows.Where(c => c.ClientId == "C1").Select(c => c.Name).Single();       // lambda syntax
+var amounts = (from t in transactionRows where t.ClientId == "C1" select t.Amount).ToList(); // query syntax
+var ids = clientRows.Where(c => c.Name.StartsWith("B")).Select(c => c.ClientId).ToList();
+var theirs = transactionRows.Where(t => ids.Contains(t.ClientId)).ToList();                  // an `in` filter
+var totals = from c in clientRows.ToList()                                                   // a join runs in memory
+             join t in transactionRows.ToList() on c.ClientId equals t.ClientId into ts
+             select $"{c.Name} {ts.Sum(t => t.Amount)}";
+
+Console.WriteLine($"{name}: {string.Join(" + ", amounts)}");
+Console.WriteLine($"clients starting with B: {theirs.Count} transaction(s)");
+Console.WriteLine(string.Join(", ", totals));
+
+public class Client
+{
+    public string ClientId { get; set; } = "";
+    public string Name { get; set; } = "";
+}
+
+public class Transaction
+{
+    public string ClientId { get; set; } = "";
+    public double Amount { get; set; }
+}
+```
+
+```text
+Acme: 10 + 5
+clients starting with B: 1 transaction(s)
+Acme 15, Bolt 7
+```
+
+A `Join` or `GroupBy` across tables runs in memory, as LINQ to Objects. For nested output, such as each client with
+their transactions, use an [export shape with `$from`](Export-Shapes#nest-rows-from-other-tables-130) (1.3.0): it
+reads each table once when the tables are sorted by the link.
+
 Measured on .NET 10, 200,000 rows × 300 columns, a type mapping 9 of them (1.1.0's `Query<T>` followed by LINQ to
 Objects, against 1.2's `AsQueryable`):
 

@@ -211,6 +211,141 @@ a constant and a count: {"report":"Sales","rows":6,"biggest":700}
   "balance": { "$sum": "amount" } }
 ```
 
+## Nest rows from other tables (1.3.0)
+
+> **Coming in 1.3.0:** merged, not yet released. Version 1.2 refuses `$from` as an unknown list option.
+
+In a file with [several tables](Several-Tables), a list can take its rows from **another table**, linked to the row it
+is written for. One shape then nests each customer's orders, each order's lines, and each line's product.
+
+```js
+import { open, toJSON, write } from '@smithsoft-studios/jazmin';
+
+write('shop.jzm', {
+  customers: [{ id: 1, name: 'Ann' }, { id: 2, name: 'Bob' }],
+  products: [{ sku: 'P1', name: 'Pen', price: '2.50' }, { sku: 'P2', name: 'Pad', price: '4.00' }],
+  orders: [{ id: 10, customer_id: 1, total: '9.00' }, { id: 11, customer_id: 1, total: '4.00' }, { id: 12, customer_id: 2, total: '2.50' }],
+  order_lines: [
+    { customer_id: 1, order_id: 10, line: 1, sku: 'P1', quantity: 2 },
+    { customer_id: 1, order_id: 10, line: 2, sku: 'P2', quantity: 1 },
+    { customer_id: 1, order_id: 11, line: 1, sku: 'P2', quantity: 1 },
+    { customer_id: 2, order_id: 12, line: 1, sku: 'P1', quantity: 1 },
+  ],
+}, {
+  tables: [ // each linked table sorted by its link: every table is read once
+    { name: 'customers', sortedBy: ['id'], columns: [{ name: 'id', type: 'int' }, { name: 'name', type: 'string' }] },
+    { name: 'products', sortedBy: ['sku'], columns: [{ name: 'sku', type: 'string' }, { name: 'name', type: 'string' }, { name: 'price', type: 'decimal' }] },
+    { name: 'orders', sortedBy: ['customer_id', 'id'], columns: [{ name: 'id', type: 'int' }, { name: 'customer_id', type: 'int' }, { name: 'total', type: 'decimal' }] },
+    { name: 'order_lines', sortedBy: ['customer_id', 'order_id', 'line'], columns: [
+      { name: 'customer_id', type: 'int' }, { name: 'order_id', type: 'int' }, { name: 'line', type: 'int' },
+      { name: 'sku', type: 'string' }, { name: 'quantity', type: 'int' }] },
+  ],
+});
+
+const shape = { $rows: {
+  id: 'id', name: 'name',
+  orders: { $from: 'orders', $on: { customer_id: 'id' }, $rows: {
+    id: 'id', total: 'total',
+    lines: { $from: 'order_lines', $on: { customer_id: 'customer_id', order_id: 'id' }, $rows: {
+      quantity: 'quantity',
+      product: { $from: 'products', $on: { sku: 'sku' }, $one: { name: 'name', price: 'price' } } } },
+    lineCount: { $from: 'order_lines', $on: { customer_id: 'customer_id', order_id: 'id' }, $one: { $count: true } } } } } };
+
+const customers = open('shop.jzm');                                  // the first table: customers
+console.log(toJSON(customers, { shape, filter: { id: 1 } }));        // one customer, with all their details
+const summary = { name: 'name', spent: { $from: 'orders', $on: { customer_id: 'id' }, $one: { $sum: 'total' } } };
+console.log(toJSON(customers, { shape: summary, filter: { id: 1 } })); // a link in the root follows the root set
+```
+
+```text
+[{"id":1,"name":"Ann","orders":[{"id":10,"total":9.00,"lines":[{"quantity":2,"product":{"name":"Pen","price":2.50}},{"quantity":1,"product":{"name":"Pad","price":4.00}}],"lineCount":2},{"id":11,"total":4.00,"lines":[{"quantity":1,"product":{"name":"Pad","price":4.00}}],"lineCount":1}]}]
+{"name":"Ann","spent":13.00}
+```
+
+```csharp
+using Jazmin;
+using Jazmin.Formats;
+using Jazmin.Query;
+
+JazminColumn Int(string name) => new(name, JazminType.Int);
+JazminColumn Text(string name) => new(name, JazminType.String);
+using (var writer = JazminWriter.Create("shop.jzm", new JazminWriteOptions
+{
+    Tables =
+    [
+        new JazminTable("customers", [Int("id"), Text("name")]) { SortedBy = ["id"] },
+        new JazminTable("orders", [Int("id"), Int("customer_id"), new JazminColumn("total", JazminType.Decimal)]) { SortedBy = ["customer_id", "id"] },
+        new JazminTable("order_lines", [Int("customer_id"), Int("order_id"), Int("line"), Text("sku")]) { SortedBy = ["customer_id", "order_id", "line"] },
+    ],
+}))
+{
+    writer.WriteValues(1L, "Ann");
+    writer.WriteValues(2L, "Bob");
+    writer.StartTable("orders");
+    writer.WriteValues(10L, 1L, "9.00");
+    writer.WriteValues(11L, 1L, "4.00");
+    writer.WriteValues(12L, 2L, "2.50");
+    writer.StartTable("order_lines");
+    writer.WriteValues(1L, 10L, 1L, "P1");
+    writer.WriteValues(1L, 10L, 2L, "P2");
+    writer.WriteValues(1L, 11L, 1L, "P2");
+    writer.WriteValues(2L, 12L, 1L, "P1");
+}
+
+var shape = JazminShape.Parse("""
+    { "$rows": { "id": "id", "name": "name",
+        "orders": { "$from": "orders", "$on": { "customer_id": "id" },
+          "$rows": { "id": "id", "skus": { "$from": "order_lines", "$on": { "customer_id": "customer_id", "order_id": "id" }, "$rows": "sku" } } },
+        "spent": { "$from": "orders", "$on": { "customer_id": "id" }, "$one": { "$sum": "total" } } } }
+    """);
+using var customers = JazminReader.Open("shop.jzm");
+Console.WriteLine(shape.ToJson(customers));
+Console.WriteLine(shape.ToJson(customers, JazminFilter.Eq("id", 2L)));
+using (var output = File.Create("shop.json")) shape.WriteJson(customers, output); // every customer, streamed to disk
+```
+
+```text
+[{"id":1,"name":"Ann","orders":[{"id":10,"skus":["P1","P2"]},{"id":11,"skus":["P2"]}],"spent":13.00},{"id":2,"name":"Bob","orders":[{"id":12,"skus":["P1"]}],"spent":2.50}]
+[{"id":2,"name":"Bob","orders":[{"id":12,"skus":["P1"]}],"spent":2.50}]
+```
+
+| In the shape | Meaning |
+|---|---|
+| `$from` | The table the rows come from. Inside the list, column names are that table's |
+| `$on` | Pairs `{ linked column: column of the row it is written for }`. Rows are linked when every pair is equal, as in filters: decimals by value, and a null links nothing. Paired columns have the same type |
+| `$rows` | A list of the linked rows, in the linked table's order unless `$sort` says otherwise. `$filter` (the linked table's columns), `$groupBy`, `$sort`, `$limit` and `$xmlItem` work as on other lists. Unlike other lists, it is allowed in a one-row item: that is how a row's details nest |
+| `$one` | The linked rows as one set: a column gives the first linked row's value, and totals cover all of them. `null` when nothing is linked (in XML, omitted) |
+
+- **The export's `filter`** applies to the reader's own table: it picks the customers, and the links follow.
+- **Only the columns the shape uses** are read from each table.
+- **Shared files:** each linked table is read with the same key, so a key sees only its partitions and column groups, in
+  every table.
+- **Checked up front,** as any shape: an unknown table, an unknown or hidden column, or paired columns of different
+  types are named before any data is read.
+
+### Sort each linked table by its link
+
+When a linked table is sorted by the columns of its link, and its parents arrive in that order, it is read once, front
+to back, in step with its parents, holding only the current parent's rows. Parents arrive in that order when their
+table is sorted by the columns they pair with, and their list has no `$sort`. That is why the file above sorts orders
+by `customer_id, id`, and lines by `customer_id, order_id, line`, linked on both columns.
+
+- **Small linked tables,** such as products, are read once and kept by key: up to 10,000 rows with priority `memory`,
+  100,000 by default, and 1,000,000 with `speed`.
+- **Otherwise,** parents are written in batches (2,500 with `memory`, 10,000 by default, 20,000 with `speed`), with one
+  query per link and batch. When the linked rows lie scattered, each batch reads about the whole linked table.
+
+100,000 customers, 1,000,000 orders and 2,498,976 lines; customers with their orders, lines and each line's product
+(360 MB of JSON). Exporting the three tables one by one, with the same columns, takes 2.6 s (70 MB) in .NET and 4.8 s
+(200 MB) in Node.
+
+| File | .NET | Node |
+|---|---|---|
+| Sorted by the links, as above | **4.5 s, 84 MB** | **7.2 s, 220 MB** |
+| The same, one customer / 1,000 customers | 0.17 s / 0.44 s | 0.08 s / 0.13 s |
+| Orders and lines in time order (batches), by default | 19 s, 238 MB | 27 s, 578 MB |
+| The same with priority `memory` | 37 s, 100 MB | 64 s, 364 MB |
+
 ## Describe the output with JSON Schema
 
 `shapeSchema(reader, shape)` (.NET `shape.ToJsonSchema(reader)`) gives a JSON Schema (draft 2020-12) of the export,
@@ -225,6 +360,9 @@ your export.
 - **Without that sort,** groups whose items use only first values and totals still take one pass, and memory grows with
   the number of groups. Groups with nested lists are collected in batches of about 100,000 rows. The same export took
   8.7 s in Node, and 5.6 s with a 153 MB peak in .NET.
+- **From 1.3.0,** Node writes shapes 2–2.6× faster: the sorted export above takes 1.9 s with a 147 MB peak. A reader
+  opened with `priority: 'speed'` collects unsorted groups in batches of 1,000,000 rows: 4.0 s (559 MB) in Node and
+  5.3 s (381 MB) in .NET.
 - **`$sort` holds its list in memory** before writing. For very large lists, rely on the file's own order.
 - **Stream to disk** with `exportFile(reader, 'json' | 'xml', path, { shape })` (.NET `WriteJson` / `WriteXml`) instead
   of building a string.

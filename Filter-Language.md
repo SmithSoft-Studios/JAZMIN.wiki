@@ -37,6 +37,11 @@ Keys in one object are combined with AND. `and`, `or` and `not` nest to any dept
 Without an index, every operator still works: chunks whose min/max statistics rule them out are skipped, and the rest
 are checked row by row. Indexes and statistics affect only speed, never results.
 
+**Long `in` lists.** From 1.3.0, rows are checked against a hash set of the listed values, and chunk statistics against
+the values in order: 20,000 values against 100,000 rows take 18 ms in Node and 36 ms in .NET. Before 1.3.0, every row
+was compared with every listed value: the same query took 24 s and 7.3 s. On 1.2, keep `in` lists to a few hundred
+values. In .NET, LINQ's `ids.Contains(x.Id)` becomes an `in` condition.
+
 ## Every operator, run
 
 ```js
