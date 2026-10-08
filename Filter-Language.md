@@ -47,6 +47,19 @@ decodes the columns it returns only for chunks with matching rows, and makes the
 values only for those rows. On 2.5M order lines, returning every column of one product's 2,474 lines takes 344 ms in
 Node (1.1 s before) and 231 ms in .NET (369 ms before).
 
+**Lists and objects (1.4, next).** [Nested columns](Nested-Columns) take three more operators, each with a filter of
+its own: `any` and `all` on a list's items, and `match` on an object's fields. The conditions of one `any` apply to the
+same item, and a null list or object matches nothing:
+
+```json
+{
+  "lines": { "any": { "sku": "A", "qty": { "gt": 5 } } },  // a line with sku A and more than 5 (the same line)
+  "steps": { "all": { "done": true } },                     // every step done (an empty list: yes)
+  "head":  { "match": { "city": "Durban" } },               // the object's fields
+  "tags":  { "any": "vip" }                                 // items that are not objects: the item itself
+}
+```
+
 ## Every operator, run
 
 ```js
@@ -121,7 +134,8 @@ for (const [text, filter] of Object.entries(examples)) console.log(text.padEnd(5
 - **Unknown columns are errors:** `Invalid filter: unknown column 'x'`. With an [access key](Access-Control), columns
   the key can't see are unknown too.
 - **`json` columns** can be tested only with `{ isNull: true }` or `{ isNull: false }`, written out (the bare `null`
-  shorthand is for the other column types). To filter on a value inside the JSON, give it a column of its own.
+  shorthand works for them from 1.4). To filter on a value inside the JSON, give it a column of its own, or store the
+  list or object as a [nested column](Nested-Columns) (1.4, next).
 
 ## The same filter in .NET
 

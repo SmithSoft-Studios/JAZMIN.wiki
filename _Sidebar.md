@@ -9,6 +9,7 @@
 
 **Using files**
 - [Writing Files](Writing-Files)
+- [Nested Columns](Nested-Columns)
 - [Reading and Querying](Reading-and-Querying)
 - [Filter Language](Filter-Language)
 - [.NET Serializer and LINQ](DotNet-Serializer-and-LINQ)

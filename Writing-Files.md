@@ -279,5 +279,7 @@ Region Sorted
 - **Dates** are stored in UTC with millisecond precision. In .NET, a `DateTime` of kind `Local` is converted to UTC;
   `Unspecified` is taken as UTC.
 - **Big integers:** JavaScript `bigint` values beyond ±2^53 are stored exactly, and come back as `bigint`.
+- **Lists and objects** are stored as JSON text by default. From 1.4, [nested columns](Nested-Columns) store them as
+  columns of their own fields: smaller and faster to read, and filtered with `any`, `all` and `match`.
 - **Changing a file later** doesn't need a full rewrite by hand: see
   [Updating, Appending and Compacting](Updating-Appending-and-Compacting).
