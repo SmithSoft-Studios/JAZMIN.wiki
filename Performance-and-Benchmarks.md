@@ -128,6 +128,13 @@ query returns are decoded only for matching rows:
 | System.Text.Json, the same data as one JSON file | 4.4 s | 828 MB |
 | System.Text.Json, streamed | 2.8 s | 638 MB |
 
+**.NET LINQ sub-queries per row (1.3.0)** are read once. 5,000 customers and 50,000 orders, with products and payments:
+
+| Query | 1.2.0 | 1.3.0 | Same code over in-memory lists |
+|---|---:|---:|---:|
+| Latest 5 orders of each customer, with product and payment | 64 s, 9.9 GB allocated | **0.43 s, 56 MB** | 2.1 s |
+| `SelectMany` per customer + `First` / `FirstOrDefault` + `GroupBy` report | 107 s, 16.5 GB | **0.44 s, 45 MB** | 2.1 s |
+
 **.NET LINQ (1.3.0)** reads only the columns a query uses, through `GroupBy`, `SelectMany`, `Join` and anonymous
 objects: grouping 200,000 orders by region and summing amounts went from 1.1 s and 261 MB to 0.25 s and 57 MB
 ([details](DotNet-Serializer-and-LINQ#only-the-columns-a-query-uses-130)).

@@ -60,6 +60,7 @@ uses a pre-release JAZMIN draft format"*: write them again from their source dat
 | Filtered queries decode the columns they return only for matching rows | 1.3 (next) |
 | .NET LINQ reads only the columns the whole query uses | 1.3 (next) |
 | .NET JSON columns read straight from UTF-8 into typed members | 1.3 (next) |
+| .NET LINQ sub-queries inside lambdas read once (decorrelation) | 1.3 (next) |
 | Export shapes: `priority: 'speed'` collects unsorted groups in batches of 1,000,000 rows | 1.3 (next) |
 
 ## Behaviour changes to know about

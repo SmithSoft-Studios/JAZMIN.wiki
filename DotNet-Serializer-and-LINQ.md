@@ -336,6 +336,64 @@ clients starting with B: 1 transaction(s)
 Acme 15, Bolt 7
 ```
 
+### Sub-queries per row, read once (1.3.0)
+
+LINQ runs a sub-query inside a lambda once per outer row. From 1.3.0, JAZMIN reads such a sub-query's table once
+instead:
+- **Paired with the outer row:** when the condition pairs a member with a value of the outer row
+  (`o.CustomerId == c.Id`), the table is kept by that member, and each outer row takes its group from the lookup (a
+  hash join).
+- **Anything else** runs as LINQ to Objects over the table's rows, read once.
+- **Adaptive:** the first rows still run their own queries, which use indexes, so a query for one customer never reads a
+  whole table.
+- **Memory cap:** tables over 1,000,000 rows (100,000 with priority `Memory`, 10,000,000 with `Speed`) keep a query per
+  row.
+
+```csharp
+using Jazmin;
+using Jazmin.Serialization;
+
+using (var writer = JazminWriter.Create("shop.jzm", new JazminWriteOptions
+{
+    Tables =
+    [
+        new JazminTable("customers", [new JazminColumn("Id", JazminType.Int), new JazminColumn("Name", JazminType.String)]) { SortedBy = ["Id"] },
+        new JazminTable("orders", [new JazminColumn("Id", JazminType.Int), new JazminColumn("CustomerId", JazminType.Int), new JazminColumn("Total", JazminType.Decimal)]),
+    ],
+}))
+{
+    for (var c = 1; c <= 3; c++) writer.WriteValues((long)c, $"Customer {c}");
+    writer.StartTable("orders");
+    for (var o = 1; o <= 8; o++) writer.WriteValues((long)o, (long)(1 + o % 3), $"{o * 10}.50");
+}
+
+using var customers = JazminReader.Open("shop.jzm");
+using var ordersTable = customers.OpenTable("orders");
+var orders = ordersTable.AsQueryable<Order>();
+var report = customers.AsQueryable<Customer>()
+    .Select(c => new
+    {
+        c.Name,
+        Latest = orders.Where(o => o.CustomerId == c.Id).OrderByDescending(o => o.Id).Select(o => o.Id).FirstOrDefault(),
+        Spent = orders.Where(o => o.CustomerId == c.Id).Sum(o => o.Total),
+    })
+    .ToList();
+foreach (var line in report) Console.WriteLine(line);
+
+public class Customer { public int Id { get; set; } public string Name { get; set; } = ""; }
+public class Order { public int Id { get; set; } public int CustomerId { get; set; } public decimal Total { get; set; } }
+```
+
+```text
+{ Name = Customer 1, Latest = 6, Spent = 91.00 }
+{ Name = Customer 2, Latest = 7, Spent = 121.50 }
+{ Name = Customer 3, Latest = 8, Spent = 151.50 }
+```
+
+The results are those of LINQ to Objects. On 5,000 customers and 50,000 orders, the latest 5 orders of each customer,
+with their product and payment, take 0.43 s instead of 64 s. The same code over in-memory lists takes 2.1 s, because
+each customer scans every order.
+
 A `Join` or `GroupBy` across tables runs in memory, as LINQ to Objects. For nested output, such as each client with
 their transactions, use an [export shape with `$from`](Export-Shapes#nest-rows-from-other-tables-130) (1.3.0): it
 reads each table once when the tables are sorted by the link.
