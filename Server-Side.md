@@ -138,9 +138,12 @@ await browser.close();
 - **One PDF per account from one file:** `renderPdf({ file, key, browser, filter: { account } })`. The document sees
   only those rows, and `jazmin.filter` tells it which.
 - **Print mode:** the page sees `jazmin.mode === 'print'`, so it can show every row and hide its buttons.
-- **Page settings,** each over the ones before: A4 with backgrounds; the package's `pdf`; the page's file's
-  `actions.pdf`; what the page set with `jazmin.setActions({ pdf })`; and the `pdf` option
+- **Page settings,** each over the ones before: A4 with backgrounds; `pdfDefaults` (your paper size for documents
+  that set none); the package's `pdf`; the page's file's `actions.pdf`; what the page set with
+  `jazmin.setActions({ pdf })`; and the `pdf` option
   ([file actions](Embedded-Files-and-Documents#print-ready-documents-and-file-actions)).
+- **Settings a page asks for** (with `jazmin.savePdf`) are untrusted: `checkPageSettings(settings)` returns a clean
+  copy with only page settings, or throws, before you pass them as `pdf`.
 - **An image instead:** `renderImage({ file, key, browser, viewport: { width: 1200, height: 800 } })` gives a PNG of
   the whole page.
 - **The document as one HTML file,** without a browser: `portableHtml('statement.jzm')` gives the viewer with the
