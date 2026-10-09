@@ -66,6 +66,8 @@ uses a pre-release JAZMIN draft format"*: write them again from their source dat
 | [Nested columns](Nested-Columns): `list` and `object` columns (opt-in; readers need 1.4) | 1.4 (next) |
 | Filters `any`, `all` and `match` on nested columns; .NET LINQ conditions on them | 1.4 (next) |
 | Nested fields added by appending | 1.4 (next) |
+| Statistics of the fields inside nested columns: `any` and `match` skip chunks | 1.4 (next) |
+| .NET: a query that reads one chunk decodes it at once (lookups 0.70 → 0.60 ms) | 1.4 (next) |
 | .NET LINQ: a query's in-memory part compiled once per shape | 1.4 (next) |
 | `{ column: null }` for json and binary columns | 1.4 (next) |
 | Export shapes: `priority: 'speed'` collects unsorted groups in batches of 1,000,000 rows | 1.3 (next) |

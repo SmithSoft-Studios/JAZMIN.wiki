@@ -145,8 +145,12 @@ reader.close();
 
 - **They nest:** `{ "departments": { "any": { "employees": { "any": { "role": "Lead" } } } } }`.
 - **Only the fields a filter reads are decoded** for a nested column the rows don't return (a `select` without it,
-  or `count`). On the 5,000 companies in Node.js, the names of those with an employee of a given id take 35–40 ms and
-  80 MB instead of 186 ms and 197 MB.
+  or `count`).
+- **Chunks no item can match are skipped.** Files keep min/max statistics of the fields inside nested columns, so
+  `any` and `match` skip chunks the way conditions on other columns do. They help when a field's values are grouped
+  by chunk, as ids or dates that grow with the rows are; `all` and `not` read every chunk.
+- On the 5,000 companies in Node.js, the names of those with an employee of a given id take 4.4 ms and 61 MB instead
+  of 186 ms and 197 MB: 35–40 ms from reading only the filter's fields, the rest from skipped chunks.
 - **In .NET,** `JazminFilter.Any`, `All` and `Match` build the same filters, and `JazminFilter.Itself` names the item of
   a list of plain values: `JazminFilter.Any("Tags", JazminFilter.Eq(JazminFilter.Itself, "vip"))`.
 
@@ -190,8 +194,10 @@ Acme
 - Parts a filter can't hold (a `decimal` comparison, a method call) are checked on each object, so results are always
   those of LINQ to Objects. Where LINQ to Objects would throw on a null list or object, the row simply doesn't match.
 - `l != null &&` before an item's conditions is fine: a null item matches no item's filter.
-- On the 5,000 companies, the names of those with an employee of a given id take 13 ms and 6 MB instead of 25 ms and
-  23 MB; returning such companies whole, 91 ms and 99 MB instead of 167 ms and 143 MB.
+- On the 5,000 companies, the names of those with an employee of a given id take 3 ms and 1 MB instead of 25 ms and
+  23 MB, and the companies with a lead among the first employees of their Build department, returned whole, 4 ms and
+  2 MB instead of 167 ms and 143 MB. Both find their values in a few chunks; with values spread over every chunk,
+  reading only the condition's fields still takes them to 13 ms and 91 ms.
 - Objects a query returns whole, passes to a method, compares or groups by are read whole.
 
 ## Adding fields later
@@ -216,4 +222,4 @@ Removing, renaming or retyping a field needs the file written again. A field add
 - **Very small files can be slightly larger,** because each field has a few bytes of its own.
 - **The file format:** a `list` or `object` column is stored with encoding 5: one stream of list lengths per level and
   one stream per field, inside the row's chunk, so a lookup still reads one chunk. The reader feature is
-  `nested-columns`.
+  `nested-columns`. The statistics of the fields inside are an optional addition (0.4% of the file).
