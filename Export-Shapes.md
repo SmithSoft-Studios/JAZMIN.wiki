@@ -213,7 +213,7 @@ a constant and a count: {"report":"Sales","rows":6,"biggest":700}
 
 ## Nest rows from other tables (1.3.0)
 
-> **Coming in 1.3.0:** merged, not yet released. Version 1.2 refuses `$from` as an unknown list option.
+> **Since 1.3.0.** Version 1.2 refuses `$from` as an unknown list option.
 
 In a file with [several tables](Several-Tables), a list can take its rows from **another table**, linked to the row it
 is written for. One shape then nests each customer's orders, each order's lines, and each line's product.
