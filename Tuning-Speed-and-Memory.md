@@ -80,7 +80,8 @@ doesn't grow, and the reader also skips whole chunks when paging (`offset`) and 
 A `sorted` index on another column (a reference number in a file sorted by account) finds its rows directly. Indexes
 over millions of values are paged: a lookup reads a small directory and one page (1M unique values: 72 KB read instead
 of 7.6 MB). The reader uses an index only when it reads less than the scan would. A `trigram` index serves `contains` and
-`icontains` text search.
+`icontains` text search. From 1.4 (next), text that is in most rows, spread through the file, is found by a scan
+instead: the index would name rows in almost every chunk.
 
 ### 3. Chunk size (`chunkRows`)
 

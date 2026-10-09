@@ -281,7 +281,8 @@ For reference, the same 200,000 customers in formats built for other jobs:
 
 Each format's library is used with its defaults, each query opens the file, and every answer is checked. They were
 measured on 9 October 2026 on a laptop that was about a third busy with other work, so compare across a row. Each
-cell is the best of 2-3 runs.
+cell is the best of 2-3 runs. The text search rows were measured again the same day, after the text search changes of
+1.4 (next), as the best of 2 runs.
 
 **.NET 10** (Parquet.Net, Apache.Arrow, Microsoft.Data.Sqlite, MessagePack-CSharp):
 
@@ -293,7 +294,7 @@ cell is the best of 2-3 runs.
 | Sum one column | 31.4 ms | **5.9 ms** | 13.8 ms | 25.4 ms | 111.2 ms |
 | Find one row by id (open → row) | 1.7 ms | 193.3 ms | 11.0 ms | **0.9 ms** | 89.5 ms |
 | Filter: country = NA, age > 80 | 10.6 ms | 25.7 ms | **8.9 ms** | 22.6 ms | 95.7 ms |
-| Text search: name contains 'Ndlovu' | 20.2 ms | 23.7 ms | **17.1 ms** | 28.4 ms | 91.9 ms |
+| Text search: name contains 'Ndlovu' | 17.6 ms | 16.5 ms | **10.7 ms** | 21.1 ms | 50.5 ms |
 
 **Node.js 24** (hyparquet, apache-arrow, node:sqlite, msgpackr):
 
@@ -305,7 +306,7 @@ cell is the best of 2-3 runs.
 | Sum one column | 30.6 ms | 32.3 ms | **15.4 ms** | 29.8 ms | 265.8 ms |
 | Find one row by id (open → row) | 4.3 ms | 105.0 ms | 14.2 ms | **1.1 ms** | 207.5 ms |
 | Filter: country = NA, age > 80 | 23.9 ms | 77.2 ms | **14.6 ms** | 27.0 ms | 243.0 ms |
-| Text search: name contains 'Ndlovu' | 35.0 ms | **23.4 ms** | 27.7 ms | 28.1 ms | 237.1 ms |
+| Text search: name contains 'Ndlovu' | 16.6 ms | 17.3 ms | **15.8 ms** | 18.5 ms | 168.1 ms |
 
 **Memory** (peak memory added; each operation in a process of its own, after the same operation on a 1,000-row file
 so each library's code is loaded, with memory sampled throughout; native memory counts too):
@@ -317,7 +318,7 @@ so each library's code is loaded, with memory sampled throughout; native memory 
 | Sum one column | 11.1 MB | 35.1 MB | 12.9 MB | **1.9 MB** | 154.3 MB |
 | Find one row by id | 1.7 MB | 86.8 MB | 13.3 MB | **0.0 MB** | 153.7 MB |
 | Filter | 11.3 MB | 48.3 MB | 14.0 MB | **1.7 MB** | 150.9 MB |
-| Text search | 33.8 MB | 18.9 MB | 15.7 MB | **1.9 MB** | 152.4 MB |
+| Text search | 12.1 MB | 19.5 MB | 15.4 MB | **2.0 MB** | 151.9 MB |
 
 | .NET 10 | JAZMIN | Parquet | Arrow IPC | SQLite | MessagePack |
 |---|---:|---:|---:|---:|---:|
@@ -326,7 +327,7 @@ so each library's code is loaded, with memory sampled throughout; native memory 
 | Sum one column | 16.2 MB | 10.5 MB | 14.1 MB | **1.8 MB** | 56.1 MB |
 | Find one row by id | 6.3 MB | 84.5 MB | 13.8 MB | **0.1 MB** | 55.7 MB |
 | Filter | 26.1 MB | 27.4 MB | 15.4 MB | **1.8 MB** | 55.7 MB |
-| Text search | 48.8 MB | 32.9 MB | 23.5 MB | **1.8 MB** | 55.7 MB |
+| Text search | 33.7 MB | 33.7 MB | 23.6 MB | **1.8 MB** | 55.7 MB |
 
 SQLite needs almost no memory for a query: it reads its file a page at a time through a small cache.
 
@@ -339,9 +340,11 @@ SQLite needs almost no memory for a query: it reads its file a page at a time th
   - finding one row as fast as SQLite;
   - single-column sums and filters, where Arrow's uncompressed columns and Parquet.Net's one-column reads are
     faster (JAZMIN trades that speed for a smaller file);
-  - text search for a common word, where its trigram index is slower than a scan;
-  - writing, where MessagePack is 4-5 times faster.
-  - memory for text searches (the whole trigram index is loaded) and for writing in Node.
+  - text search for a common word in .NET, where Arrow's scan of uncompressed columns is faster (in 1.4, next, a search
+    reads only the parts of the trigram index it needs and scans when the word is in most rows: Node 35.0 -> 16.6 ms
+    and 34 -> 12 MB, .NET 20.2 -> 17.6 ms and 49 -> 34 MB);
+  - writing, where MessagePack is 4-5 times faster;
+  - memory for writing in Node.
 - **Run them yourself:**
   - Node: `npm install` then `npm run bench` in `js/bench/formats`;
   - .NET: `dotnet run -c Release --project bench/Jazmin.FormatBenchmarks` in `dotnet/`.
