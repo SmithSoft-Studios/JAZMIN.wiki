@@ -282,26 +282,28 @@ For reference, the same 200,000 customers in formats built for other jobs:
 Each format's library is used with its defaults, each query opens the file, and every answer is checked. They were
 measured on 9 October 2026 on a laptop that was about a third busy with other work, so compare across a row. Each
 cell is the best of 2-3 runs. Some rows were measured again later the same day, after changes of 1.4 (next), each as
-the best of 2 runs: the text search rows, and, on a quieter machine, the "Find one row by id" rows.
+the best of 2 runs: Node's text search, "Find one row by id" and "Write every row" rows. The .NET tables were measured
+again, whole, on the quiet machine after those changes. JAZMIN counts without building an object per row, as its
+guides show: `count()` in Node, `AsQueryable<T>().Count(predicate)` in .NET.
 
 **.NET 10** (Parquet.Net, Apache.Arrow, Microsoft.Data.Sqlite, MessagePack-CSharp):
 
 | Measure | JAZMIN | Parquet | Arrow IPC | SQLite | MessagePack |
 |---|---:|---:|---:|---:|---:|
 | File size | **2,232 KB** | 3,659 KB | 13,980 KB | 15,340 KB | 11,872 KB |
-| Write every row | 214 ms | 226 ms | 135 ms | 623 ms | **41 ms** |
-| Read every row (objects) | **91 ms** | 264 ms | 671 ms | 320 ms | 107 ms |
-| Sum one column | 31.4 ms | **5.9 ms** | 13.8 ms | 25.4 ms | 111.2 ms |
-| Find one row by id (open → row) | 1.2 ms | 133.7 ms | 6.5 ms | **0.6 ms** | 61.3 ms |
-| Filter: country = NA, age > 80 | 10.6 ms | 25.7 ms | **8.9 ms** | 22.6 ms | 95.7 ms |
-| Text search: name contains 'Ndlovu' | 17.6 ms | 16.5 ms | **10.7 ms** | 21.1 ms | 50.5 ms |
+| Write every row | 123 ms | 98 ms | 51 ms | 476 ms | **34 ms** |
+| Read every row (objects) | **39 ms** | 162 ms | 323 ms | 233 ms | 46 ms |
+| Sum one column | 26.7 ms | **2.8 ms** | 5.5 ms | 14.0 ms | 48.7 ms |
+| Find one row by id (open → row) | 0.9 ms | 95.8 ms | 5.3 ms | **0.4 ms** | 45.6 ms |
+| Filter: country = NA, age > 80 | 6.0 ms | 12.4 ms | **5.8 ms** | 12.9 ms | 44.3 ms |
+| Text search: name contains 'Ndlovu' | **6.8 ms** | 15.6 ms | 9.0 ms | 18.7 ms | 47.2 ms |
 
 **Node.js 24** (hyparquet, apache-arrow, node:sqlite, msgpackr):
 
 | Measure | JAZMIN | Parquet | Arrow IPC | SQLite | MessagePack |
 |---|---:|---:|---:|---:|---:|
 | File size | **2,227 KB** | 2,935 KB | 12,027 KB | 15,340 KB | 21,626 KB |
-| Write every row | 483 ms | 551 ms | 633 ms | 456 ms | **124 ms** |
+| Write every row | 326 ms | 424 ms | 418 ms | 405 ms | **110 ms** |
 | Read every row (objects) | **109 ms** | 158 ms | 612 ms | 717 ms | 255 ms |
 | Sum one column | 30.6 ms | 32.3 ms | **15.4 ms** | 29.8 ms | 265.8 ms |
 | Find one row by id (open → row) | 1.9 ms | 82.5 ms | 7.3 ms | **0.7 ms** | 162.7 ms |
@@ -313,7 +315,7 @@ so each library's code is loaded, with memory sampled throughout; native memory 
 
 | Node.js 24 | JAZMIN | Parquet | Arrow IPC | SQLite | MessagePack |
 |---|---:|---:|---:|---:|---:|
-| Write every row | 173.4 MB | 203.2 MB | 230.7 MB | **24.9 MB** | 44.7 MB |
+| Write every row | 124.1 MB | 179.9 MB | 230.1 MB | **16.8 MB** | 44.1 MB |
 | Read every row (objects) | **75.5 MB** | 114.1 MB | 102.2 MB | 282.5 MB | 153.8 MB |
 | Sum one column | 11.1 MB | 35.1 MB | 12.9 MB | **1.9 MB** | 154.3 MB |
 | Find one row by id | 0.3 MB | 87.5 MB | 12.9 MB | **0.1 MB** | 151.2 MB |
@@ -322,33 +324,35 @@ so each library's code is loaded, with memory sampled throughout; native memory 
 
 | .NET 10 | JAZMIN | Parquet | Arrow IPC | SQLite | MessagePack |
 |---|---:|---:|---:|---:|---:|
-| Write every row | 72.7 MB | 58.0 MB | 48.0 MB | **18.2 MB** | 23.8 MB |
-| Read every row (objects) | 58.7 MB | 94.4 MB | 72.0 MB | **14.3 MB** | 55.7 MB |
-| Sum one column | 16.2 MB | 10.5 MB | 14.1 MB | **1.8 MB** | 56.1 MB |
-| Find one row by id | 0.7 MB | 88.7 MB | 13.8 MB | **0.1 MB** | 55.7 MB |
-| Filter | 26.1 MB | 27.4 MB | 15.4 MB | **1.8 MB** | 55.7 MB |
-| Text search | 33.7 MB | 33.7 MB | 23.6 MB | **1.8 MB** | 55.7 MB |
+| Write every row | 72.8 MB | 58.0 MB | 46.7 MB | **18.2 MB** | 23.8 MB |
+| Read every row (objects) | 59.1 MB | 99.5 MB | 77.9 MB | **12.6 MB** | 55.7 MB |
+| Sum one column | 19.3 MB | 10.5 MB | 14.1 MB | **1.8 MB** | 55.8 MB |
+| Find one row by id | 0.7 MB | 83.0 MB | 13.8 MB | **0.1 MB** | 55.7 MB |
+| Filter | 15.9 MB | 27.7 MB | 15.4 MB | **1.8 MB** | 55.7 MB |
+| Text search | 10.7 MB | 33.7 MB | 23.5 MB | **1.8 MB** | 55.7 MB |
 
 SQLite needs almost no memory for a query: it reads its file a page at a time through a small cache.
 
 - **Where JAZMIN leads:**
   - the smallest file, with its 3 indexes;
   - the fastest read of every row (in Node, also with the least memory);
+  - in .NET, the fastest text search (6.8 ms), and filters level with Arrow;
   - finding one row by id second only to SQLite;
   - the only one with keys, encryption and per-key access.
 - **What it can work towards:**
   - finding one row as fast as SQLite on a process's first calls. In 1.4 (next):
     - Node and the viewer decode only the row's values: Node 2.7 -> 1.9 ms here, and 1.15 -> 0.70 ms once Node has
       optimised the code, as fast as SQLite; the viewer 1.8 -> 1.3-1.4 ms with the file open;
-    - .NET decodes a lookup's chunk on the query's thread and reads each column only as far as the row: 1.6 -> 1.2 ms
+    - .NET decodes a lookup's chunk on the query's thread and reads each column only as far as the row: 1.6 -> 0.9 ms
       here, 6.3 -> 0.7 MB, and a LINQ lookup 0.63 -> 0.49 ms once warm;
-  - single-column sums and filters, where Arrow's uncompressed columns and Parquet.Net's one-column reads are
-    faster (JAZMIN trades that speed for a smaller file);
-  - text search for a common word in .NET, where Arrow's scan of uncompressed columns is faster (in 1.4, next, a search
-    reads only the parts of the trigram index it needs and scans when the word is in most rows: Node 35.0 -> 16.6 ms
-    and 34 -> 12 MB, .NET 20.2 -> 17.6 ms and 49 -> 34 MB);
-  - writing, where MessagePack is 4-5 times faster;
-  - memory for writing in Node.
+  - sums of one column, where Parquet.Net (2.8 ms) and Arrow (5.5 ms) are 5-10 times faster in .NET: JAZMIN compresses
+    each chunk whole, all its columns together, so a sum of one column decompresses all of them. Closing this needs
+    columns compressed apart or a faster codec, a format change for after 1.4;
+  - filters in Node, where Arrow is about twice as fast;
+  - writing, where MessagePack is 3-5 times faster;
+  - memory for writing (in 1.4, next, Node writes this file with 124 MB, down from 181-185 MB).
+- **Text search, in 1.4 (next):** a search reads only the parts of the trigram index it needs, and scans when the word is
+  in most rows. Node 35.0 -> 16.6 ms and 34 -> 12 MB; .NET 6.8 ms and 11 MB, with the index read into a reused buffer.
 - **Run them yourself:**
   - Node: `npm install` then `npm run bench` in `js/bench/formats`;
   - .NET: `dotnet run -c Release --project bench/Jazmin.FormatBenchmarks` in `dotnet/`.
