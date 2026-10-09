@@ -61,6 +61,13 @@ inside it stays encrypted.
 </script>
 ```
 
+**From 1.4 (not yet released),** the browser reader decodes filtered queries as the library does: the filter's
+columns first (a [nested column](Nested-Columns) the rows don't return with only the fields the filter reads), and the
+columns it returns only for chunks with matching rows, their text only for those rows. Statistics of nested fields
+skip chunks for `any` and `match`. On 5,000 companies with departments and employees, finding those with an employee
+of a given id takes 7 ms instead of 411 ms; on 200,000 plain rows, returning 667 whole rows takes 160 ms instead of
+240 ms.
+
 It is the same reader in every respect that matters: the same filters, the same query planning (chunk statistics, sort
 order, sorted and trigram indexes, whole chunks skipped by offsets), the same files. It also runs in Node 22+, which
 is how the example below checks it against the library:
