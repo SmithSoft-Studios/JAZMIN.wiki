@@ -271,6 +271,57 @@ objects: grouping 200,000 orders by region and summing amounts went from 1.1 s a
 | Write | 1.28 s | **0.94 s** |
 | Read every transaction | 176 ms | **145 ms** |
 
+## Beside other formats: Parquet, Arrow, SQLite, MessagePack
+
+For reference, the same 200,000 customers in formats built for other jobs:
+- **Parquet:** columnar analytics files;
+- **Arrow IPC:** columns as they are in memory;
+- **SQLite:** an embedded SQL database with B-tree indexes;
+- **MessagePack:** binary JSON.
+
+Each format's library is used with its defaults, each query opens the file, and every answer is checked. They were
+measured on 9 October 2026 on a laptop that was about a third busy with other work, so compare across a row. Each
+cell is the best of 2-3 runs.
+
+**.NET 10** (Parquet.Net, Apache.Arrow, Microsoft.Data.Sqlite, MessagePack-CSharp):
+
+| Measure | JAZMIN | Parquet | Arrow IPC | SQLite | MessagePack |
+|---|---:|---:|---:|---:|---:|
+| File size | **2,232 KB** | 3,659 KB | 13,980 KB | 15,340 KB | 11,872 KB |
+| Write every row | 214 ms | 226 ms | 135 ms | 623 ms | **41 ms** |
+| Read every row (objects) | **91 ms** | 264 ms | 671 ms | 320 ms | 107 ms |
+| Sum one column | 31.4 ms | **5.9 ms** | 13.8 ms | 25.4 ms | 111.2 ms |
+| Find one row by id (open → row) | 1.7 ms | 193.3 ms | 11.0 ms | **0.9 ms** | 89.5 ms |
+| Filter: country = NA, age > 80 | 10.6 ms | 25.7 ms | **8.9 ms** | 22.6 ms | 95.7 ms |
+| Text search: name contains 'Ndlovu' | 20.2 ms | 23.7 ms | **17.1 ms** | 28.4 ms | 91.9 ms |
+
+**Node.js 24** (hyparquet, apache-arrow, node:sqlite, msgpackr):
+
+| Measure | JAZMIN | Parquet | Arrow IPC | SQLite | MessagePack |
+|---|---:|---:|---:|---:|---:|
+| File size | **2,227 KB** | 2,935 KB | 12,027 KB | 15,340 KB | 21,626 KB |
+| Write every row | 483 ms | 551 ms | 633 ms | 456 ms | **124 ms** |
+| Read every row (objects) | **109 ms** | 158 ms | 612 ms | 717 ms | 255 ms |
+| Sum one column | 30.6 ms | 32.3 ms | **15.4 ms** | 29.8 ms | 265.8 ms |
+| Find one row by id (open → row) | 4.3 ms | 105.0 ms | 14.2 ms | **1.1 ms** | 207.5 ms |
+| Filter: country = NA, age > 80 | 23.9 ms | 77.2 ms | **14.6 ms** | 27.0 ms | 243.0 ms |
+| Text search: name contains 'Ndlovu' | 35.0 ms | **23.4 ms** | 27.7 ms | 28.1 ms | 237.1 ms |
+
+- **Where JAZMIN leads:**
+  - the smallest file, with its 3 indexes;
+  - the fastest read of every row;
+  - finding one row by id second only to SQLite;
+  - the only one with keys, encryption and per-key access.
+- **What it can work towards:**
+  - finding one row as fast as SQLite;
+  - single-column sums and filters, where Arrow's uncompressed columns and Parquet.Net's one-column reads are
+    faster (JAZMIN trades that speed for a smaller file);
+  - text search for a common word, where its trigram index is slower than a scan;
+  - writing, where MessagePack is 4-5 times faster.
+- **Run them yourself:**
+  - Node: `npm install` then `npm run bench` in `js/bench/formats`;
+  - .NET: `dotnet run -c Release --project bench/Jazmin.FormatBenchmarks` in `dotnet/`.
+
 ## Re-run the benchmarks
 
 From a clone of [the repository](https://github.com/SmithSoft-Studios/JAZMIN):
