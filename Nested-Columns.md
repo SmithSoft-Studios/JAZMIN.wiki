@@ -1,6 +1,6 @@
 # Nested Columns
 
-> **Coming in 1.4:** merged, not yet released. Files with nested columns need JAZMIN 1.4 or later to read: versions
+> **New in 1.4.** Files with nested columns need JAZMIN 1.4 or later to read: versions
 > 1.0 to 1.3 refuse them with an "unknown type" error, and never misread them. Files without nested columns are
 > unchanged.
 

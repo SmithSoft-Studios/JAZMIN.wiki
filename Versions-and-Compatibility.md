@@ -5,8 +5,8 @@ files. The **file format** has its own version: every 1.x release writes **forma
 
 | Release | Date | Format | Highlights |
 |---|---|---|---|
-| 1.4 | next, not yet released | 1.0 + reader feature `nested-columns` | Nested columns (opt-in): lists and objects stored as columns of their fields, filtered with `any`, `all` and `match`; .NET LINQ compiled once per query shape |
-| **1.3.0** | 2026-10-08 | 1.0 | Export shapes across tables (`$from`, `$on`, `$one`); filtered queries decode returned columns only for matching rows; fast long `in` lists; .NET LINQ reads only the columns a query uses, sub-queries once, and JSON columns straight into your types; Node shapes 2–2.6× faster |
+| **1.4.0** | 2026-10-09 | 1.0 + reader feature `nested-columns` | Nested columns (opt-in): lists and objects stored as columns of their fields, filtered with `any`, `all` and `match`; print-ready and editable documents, with change files; text search twice as fast with a third of the memory; lookups as fast as SQLite once warm; Node writes indexed files with half the memory; .NET LINQ compiled once per query shape |
+| 1.3.0 | 2026-10-08 | 1.0 | Export shapes across tables (`$from`, `$on`, `$one`); filtered queries decode returned columns only for matching rows; fast long `in` lists; .NET LINQ reads only the columns a query uses, sub-queries once, and JSON columns straight into your types; Node shapes 2–2.6× faster |
 | 1.2.0 | 2026-10-08 | 1.0 | Memory-or-speed `priority`; `rotateKey` and `rotateOwnerKey`; .NET `AsQueryable<T>()`; serving embedded files and rendering PDFs; `Jazmin.AspNetCore`; opt-in compact indexes; streaming CSV and XML import; .NET JSON streams and tokens |
 | 1.1.0 | 2026-10-06 | 1.0 | Records sent back from phones (submission keys, browser writer, filing service); `columnArrays`; `advise`; `explain` with `analyze`; the `jazmin` CLI; `openUrl`; `compact({ regroup })` |
 | 1.0.0 | 2026-10-04 | 1.0 | The first published release |
@@ -16,22 +16,29 @@ uses a pre-release JAZMIN draft format"*: write them again from their source dat
 
 ## Can this version read that file?
 
-| File written by | Read by 1.0.x | Read by 1.1.x | Read by 1.2.x | Read by 1.3.x |
-|---|---|---|---|---|
-| 1.0.x | ✔ | ✔ | ✔ | ✔ |
-| 1.1.x | ✔ (owner-only extras skipped) | ✔ | ✔ | ✔ |
-| 1.2.x and 1.3.x, default options | ✔ | ✔ (reads and appends) | ✔ | ✔ |
-| 1.2.x and 1.3.x with `compactIndexes: true` | ✘ refused, naming `index-deltas` | ✘ refused, naming `index-deltas` | ✔ | ✔ |
-| 1.4 with nested columns | ✘ refused ("unknown type") | ✘ refused ("unknown type") | ✘ refused ("unknown type") | ✘ refused ("unknown type") |
+| File written by | Read by 1.0.x | Read by 1.1.x | Read by 1.2.x | Read by 1.3.x | Read by 1.4.x |
+|---|---|---|---|---|---|
+| 1.0.x | ✔ | ✔ | ✔ | ✔ | ✔ |
+| 1.1.x | ✔ (owner-only extras skipped) | ✔ | ✔ | ✔ | ✔ |
+| 1.2.x to 1.4.x, default options | ✔ | ✔ (reads and appends) | ✔ | ✔ | ✔ |
+| 1.2.x to 1.4.x with `compactIndexes: true` | ✘ refused, naming `index-deltas` | ✘ refused, naming `index-deltas` | ✔ | ✔ | ✔ |
+| 1.4.x with nested columns | ✘ refused ("unknown type") | ✘ refused ("unknown type") | ✘ refused ("unknown type") | ✘ refused ("unknown type") | ✔ |
 
 1.3.0 adds nothing to the format: 1.2.0 reads the files it writes, and it reads 1.2.0's (tested with the published
 packages).
+
+1.4.0 adds one reader feature, `nested-columns`, which only files with nested columns use. Every other file it writes is
+read by 1.3.0 with the same tables, rows and embedded files (tested with the published npm and NuGet 1.3.0 on every
+interop variant, written by both libraries and the browser writer). A file's new document settings (file `actions`,
+`package.pdf`, `package.edit`) are ignored by 1.3 and older, which leave them out if they append to the file, update
+or compact it: rewrite such files with 1.4.
 
 - **Optional additions** go into the file as new catalog fields that older readers ignore, so files stay readable
   backwards.
 - **Anything a reader must understand** is announced as a *reader feature* in the file. A reader that doesn't know a
   feature refuses the file with a message naming it: *"This file needs the 'x' feature, which this JAZMIN reader does not
-  support"*. The fix is to upgrade. The only feature so far is `index-deltas` (compact indexes, 1.2).
+  support"*. The fix is to upgrade. The features so far are `index-deltas` (compact indexes, 1.2) and
+  `nested-columns` (nested columns, 1.4).
 - **Writers refuse to modify a file with a feature they don't support,** so an older writer can't damage a newer file.
 - **Use compact indexes once every reader of your files is on 1.2.** They are off by default until 2.0.
   `update(path, { compactIndexes: false })` turns them off again for an existing file.
@@ -66,16 +73,29 @@ packages).
 | .NET LINQ reads only the columns the whole query uses | 1.3 |
 | .NET JSON columns read straight from UTF-8 into typed members | 1.3 |
 | .NET LINQ sub-queries inside lambdas read once (decorrelation) | 1.3 |
-| [Nested columns](Nested-Columns): `list` and `object` columns (opt-in; readers need 1.4) | 1.4 (next) |
-| Filters `any`, `all` and `match` on nested columns; .NET LINQ conditions on them | 1.4 (next) |
-| Nested fields added by appending | 1.4 (next) |
-| Statistics of the fields inside nested columns: `any` and `match` skip chunks | 1.4 (next) |
-| .NET: a query that reads one chunk decodes it at once (lookups 0.70 → 0.60 ms) | 1.4 (next) |
-| .NET LINQ: a query's in-memory part compiled once per shape | 1.4 (next) |
-| `{ column: null }` for json and binary columns | 1.4 (next) |
+| [Nested columns](Nested-Columns): `list` and `object` columns (opt-in; readers need 1.4) | 1.4 |
+| Filters `any`, `all` and `match` on nested columns; .NET LINQ conditions on them | 1.4 |
+| Nested fields added by appending | 1.4 |
+| Statistics of the fields inside nested columns: `any` and `match` skip chunks | 1.4 |
+| .NET: a query that reads one chunk decodes it at once (lookups 0.70 → 0.60 ms) | 1.4 |
+| .NET LINQ: a query's in-memory part compiled once per shape | 1.4 |
+| `{ column: null }` for json and binary columns | 1.4 |
+| Print-ready documents: file `actions`, page settings (`package.pdf`), a print mode, `renderImage`, `portableHtml` ([Embedded Files and Documents](Embedded-Files-and-Documents)) | 1.4 |
+| Editable documents: `package.edit`, change files, `writeChanges` / `applyChanges` and .NET `JazminFile.WriteChanges` / `ApplyChanges` | 1.4 |
+| Text search reads only the parts of the trigram index it needs, and scans for common words | 1.4 |
+| A query that needs a few rows of a chunk decodes only those rows (Node, the browser reader; .NET reads only as far as them) | 1.4 |
+| Node writes indexed files with about half the memory | 1.4 |
 | Export shapes: `priority: 'speed'` collects unsorted groups in batches of 1,000,000 rows | 1.3 |
 
 ## Behaviour changes to know about
+
+**1.4.0**
+- A file's new document settings are left out when 1.3 or older appends to the file, updates or compacts it.
+- `explain()` may report `'scan'` for a text search where it reported `'index'`: when the word is in most rows, the
+  reader scans. The rows are the same.
+- A query that reads a few rows of a chunk reads each column only as far as those rows, so damage further on in the
+  chunk is not seen by that query. Reading every row still checks every value.
+- `{ "column": null }` (and `ne` null) filters work for json and binary columns; before, both libraries refused them.
 
 **1.2.0**
 - Readers refuse a file whose own JSON repeats a name (neither library writes one).
@@ -107,8 +127,8 @@ packages).
 
 ## Supported versions
 
-Security fixes go into the latest minor release: currently **1.3.x**. 1.2.x, 1.1.x and 1.0.x users should upgrade to
-1.3: the same file format, and no breaking changes. See [Security Model](Security-Model) for how to report a problem.
+Security fixes go into the latest minor release: currently **1.4.x**. 1.3.x, 1.2.x, 1.1.x and 1.0.x users should
+upgrade to 1.4: the same file format, and no breaking changes. See [Security Model](Security-Model) for how to report a problem.
 
 The full history is in the repository's
 [CHANGELOG](https://github.com/SmithSoft-Studios/JAZMIN/blob/main/CHANGELOG.md).

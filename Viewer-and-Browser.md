@@ -61,7 +61,7 @@ inside it stays encrypted.
 </script>
 ```
 
-**From 1.4 (not yet released),** the browser reader decodes filtered queries as the library does: the filter's
+**From 1.4,** the browser reader decodes filtered queries as the library does: the filter's
 columns first (a [nested column](Nested-Columns) the rows don't return with only the fields the filter reads), and the
 columns it returns only for chunks with matching rows, their text only for those rows. Statistics of nested fields
 skip chunks for `any` and `match`. On 5,000 companies with departments and employees, finding those with an employee

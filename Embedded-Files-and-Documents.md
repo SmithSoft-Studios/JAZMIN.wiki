@@ -183,7 +183,7 @@ from the package's `allowedOrigins`), no browser storage, and no sight of the ke
 
 ## Print-ready documents and file actions
 
-> **Coming in 1.4:** merged, not yet released. Versions 1.0 to 1.3 read files with these settings and ignore them,
+> **New in 1.4.** Versions 1.0 to 1.3 read files with these settings and ignore them,
 > but drop them when they append to or update the file.
 
 Not every page of a package is meant for paper, and not every file is meant to be saved. Each file can say what viewers
@@ -248,7 +248,7 @@ pdfButton.onclick = () => jazmin.savePdf();       // the web viewer opens the pr
 
 ## Documents that change their data
 
-> **Coming in 1.4:** merged, not yet released. Versions 1.0 to 1.3 ignore `package.edit`.
+> **New in 1.4.** Versions 1.0 to 1.3 ignore `package.edit`.
 
 A document can let people change the rows it shows (change them, add some, delete some) when its author allows it in
 the package: `edit: { key, columns, add, delete }`. The page calls `jazmin.saveChanges(...)`; the viewer checks the

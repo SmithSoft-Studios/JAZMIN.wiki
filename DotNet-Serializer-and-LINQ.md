@@ -532,7 +532,7 @@ Results are the same either way. On 200,000 orders of 10 members:
 | `Where` + `GroupBy` on two keys, top product per group | 130 ms, 54 MB | **92 ms, 23 MB** |
 | `SelectMany` over a list member (one JSON column, parsed whole) | 514 ms, 274 MB | 502 ms, 183 MB |
 
-### Lists and classes as nested columns (1.4, next)
+### Lists and classes as nested columns (1.4)
 
 With `NestedColumns = true` (or `[JazminNested]` on a property), lists and classes are stored as columns of their own
 fields instead of JSON text: smaller files, and reads several times faster. `AsQueryable<T>()` then reads only the
@@ -540,7 +540,7 @@ nested fields a query uses, and conditions such as `c.Departments.Any(d => d.Nam
 `c.Tags.Contains("vip")` or `c.Head.City == "Durban"` are checked as the file is decoded. Reading needs no settings.
 See [Nested Columns](Nested-Columns).
 
-### Queries compiled once per shape (1.4, next)
+### Queries compiled once per shape (1.4)
 
 The parts of a query that run in memory are compiled the first time a query of that shape runs, then reused with each
 call's values: a lookup in a loop, `q.Where(c => c.Id == id).Select(c => c.Name)`, takes 0.34 ms instead of 1.05 ms.

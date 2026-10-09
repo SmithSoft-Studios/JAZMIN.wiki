@@ -133,7 +133,7 @@ await browser.close();
   an image and a file).
 - **From .NET:** call `renderPdf` from a small Node script; PDF rendering isn't built into the .NET library.
 
-**Coming in 1.4** (merged, not yet released):
+**New in 1.4:**
 
 - **One PDF per account from one file:** `renderPdf({ file, key, browser, filter: { account } })`. The document sees
   only those rows, and `jazmin.filter` tells it which.

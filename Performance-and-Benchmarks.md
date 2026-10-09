@@ -281,7 +281,7 @@ For reference, the same 200,000 customers in formats built for other jobs:
 
 Each format's library is used with its defaults, each query opens the file, and every answer is checked. They were
 measured on 9 October 2026 on a laptop that was about a third busy with other work, so compare across a row. Each
-cell is the best of 2-3 runs. Some rows were measured again later the same day, after changes of 1.4 (next), each as
+cell is the best of 2-3 runs. Some rows were measured again later the same day, after changes of 1.4, each as
 the best of 2 runs: Node's text search, "Find one row by id" and "Write every row" rows. The .NET tables were measured
 again, whole, on the quiet machine after those changes. JAZMIN counts without building an object per row, as its
 guides show: `count()` in Node, `AsQueryable<T>().Count(predicate)` in .NET.
@@ -340,7 +340,7 @@ SQLite needs almost no memory for a query: it reads its file a page at a time th
   - finding one row by id second only to SQLite;
   - the only one with keys, encryption and per-key access.
 - **What it can work towards:**
-  - finding one row as fast as SQLite on a process's first calls. In 1.4 (next):
+  - finding one row as fast as SQLite on a process's first calls. In 1.4:
     - Node and the viewer decode only the row's values: Node 2.7 -> 1.9 ms here, and 1.15 -> 0.70 ms once Node has
       optimised the code, as fast as SQLite; the viewer 1.8 -> 1.3-1.4 ms with the file open;
     - .NET decodes a lookup's chunk on the query's thread and reads each column only as far as the row: 1.6 -> 0.9 ms
@@ -350,8 +350,8 @@ SQLite needs almost no memory for a query: it reads its file a page at a time th
     columns compressed apart or a faster codec, a format change for after 1.4;
   - filters in Node, where Arrow is about twice as fast;
   - writing, where MessagePack is 3-5 times faster;
-  - memory for writing (in 1.4, next, Node writes this file with 124 MB, down from 181-185 MB).
-- **Text search, in 1.4 (next):** a search reads only the parts of the trigram index it needs, and scans when the word is
+  - memory for writing (in 1.4, Node writes this file with 124 MB, down from 181-185 MB).
+- **Text search, in 1.4:** a search reads only the parts of the trigram index it needs, and scans when the word is
   in most rows. Node 35.0 -> 16.6 ms and 34 -> 12 MB; .NET 6.8 ms and 11 MB, with the index read into a reused buffer.
 - **Run them yourself:**
   - Node: `npm install` then `npm run bench` in `js/bench/formats`;
