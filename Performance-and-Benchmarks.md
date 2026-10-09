@@ -281,8 +281,8 @@ For reference, the same 200,000 customers in formats built for other jobs:
 
 Each format's library is used with its defaults, each query opens the file, and every answer is checked. They were
 measured on 9 October 2026 on a laptop that was about a third busy with other work, so compare across a row. Each
-cell is the best of 2-3 runs. The text search rows were measured again the same day, after the text search changes of
-1.4 (next), as the best of 2 runs.
+cell is the best of 2-3 runs. Some rows were measured again later the same day, after changes of 1.4 (next), each as
+the best of 2 runs: the text search rows, and, on a quieter machine, Node's "Find one row by id" rows.
 
 **.NET 10** (Parquet.Net, Apache.Arrow, Microsoft.Data.Sqlite, MessagePack-CSharp):
 
@@ -304,7 +304,7 @@ cell is the best of 2-3 runs. The text search rows were measured again the same 
 | Write every row | 483 ms | 551 ms | 633 ms | 456 ms | **124 ms** |
 | Read every row (objects) | **109 ms** | 158 ms | 612 ms | 717 ms | 255 ms |
 | Sum one column | 30.6 ms | 32.3 ms | **15.4 ms** | 29.8 ms | 265.8 ms |
-| Find one row by id (open → row) | 4.3 ms | 105.0 ms | 14.2 ms | **1.1 ms** | 207.5 ms |
+| Find one row by id (open → row) | 1.9 ms | 82.5 ms | 7.3 ms | **0.7 ms** | 162.7 ms |
 | Filter: country = NA, age > 80 | 23.9 ms | 77.2 ms | **14.6 ms** | 27.0 ms | 243.0 ms |
 | Text search: name contains 'Ndlovu' | 16.6 ms | 17.3 ms | **15.8 ms** | 18.5 ms | 168.1 ms |
 
@@ -316,7 +316,7 @@ so each library's code is loaded, with memory sampled throughout; native memory 
 | Write every row | 173.4 MB | 203.2 MB | 230.7 MB | **24.9 MB** | 44.7 MB |
 | Read every row (objects) | **75.5 MB** | 114.1 MB | 102.2 MB | 282.5 MB | 153.8 MB |
 | Sum one column | 11.1 MB | 35.1 MB | 12.9 MB | **1.9 MB** | 154.3 MB |
-| Find one row by id | 1.7 MB | 86.8 MB | 13.3 MB | **0.0 MB** | 153.7 MB |
+| Find one row by id | 0.3 MB | 87.5 MB | 12.9 MB | **0.1 MB** | 151.2 MB |
 | Filter | 11.3 MB | 48.3 MB | 14.0 MB | **1.7 MB** | 150.9 MB |
 | Text search | 12.1 MB | 19.5 MB | 15.4 MB | **2.0 MB** | 151.9 MB |
 
@@ -337,7 +337,9 @@ SQLite needs almost no memory for a query: it reads its file a page at a time th
   - finding one row by id second only to SQLite;
   - the only one with keys, encryption and per-key access.
 - **What it can work towards:**
-  - finding one row as fast as SQLite;
+  - finding one row as fast as SQLite on a process's first calls (in 1.4, next, Node decodes only the row's values:
+    2.7 -> 1.9 ms here, and 1.15 -> 0.70 ms once Node has optimised the code, as fast as SQLite; .NET takes 0.6 ms
+    once warm);
   - single-column sums and filters, where Arrow's uncompressed columns and Parquet.Net's one-column reads are
     faster (JAZMIN trades that speed for a smaller file);
   - text search for a common word in .NET, where Arrow's scan of uncompressed columns is faster (in 1.4, next, a search
