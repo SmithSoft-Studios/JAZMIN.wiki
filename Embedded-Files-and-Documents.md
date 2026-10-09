@@ -168,6 +168,8 @@ from the package's `allowedOrigins`), no browser storage, and no sight of the ke
 | `await file(path)` | An embedded file as a `Blob` |
 | `download(name, content, type)` | Offers the person a file (CSV, say) |
 | `print()`, `navigate(page)`, `ready(info)` | Print, open another page of the package, say the page is complete |
+| `mode`, `filter` *(1.4)* | `'view'`, or `'print'` when rendered as a PDF or image; the rows a PDF was limited to |
+| `actions`, `setActions(changes)`, `savePdf(settings)` *(1.4)* | What the viewer offers for this page; turn it off or back on; save as PDF ([below](#print-ready-documents-and-file-actions)) |
 
 - **Queries run in the viewer,** which holds the reader and the key; only the requested rows cross into the sandbox.
 - **Use relative paths** (`img/logo.svg`, `about.html`), plain scripts rather than modules, and `window.jazmin` rather
@@ -177,3 +179,68 @@ from the package's `allowedOrigins`), no browser storage, and no sight of the ke
   that site learns when the document is opened, the document needs the network to show it, and its scripts run with
   the data in view. Files a template needs are better embedded: a font is typically 20–100 KB.
 - **WebAssembly** is off unless `package: { allowWasm: true }`.
+
+## Print-ready documents and file actions
+
+> **Coming in 1.4:** merged, not yet released. Versions 1.0 to 1.3 read files with these settings and ignore them,
+> but drop them when they append to or update the file.
+
+Not every page of a package is meant for paper, and not every file is meant to be saved. Each file can say what viewers
+may do with it (`actions`, set when it is added), and the package can give page settings for its PDFs:
+
+```js
+import { open, write } from '@smithsoft-studios/jazmin';
+
+write('statement.jzm', [{ account: 'A1', amount: '12.50' }], {
+  files: [
+    { path: 'index.html', content: '<h1>Statement</h1>', actions: { pdf: { format: 'A4', margin: { top: '15mm' } } } },
+    { path: 'data.csv', content: 'account,amount\nA1,12.50\n', actions: { open: false, save: false } }, // the page reads it
+  ],
+  package: { entry: 'index.html', title: 'Statement', pdf: { format: 'A4' } },
+});
+
+const reader = open('statement.jzm');
+for (const f of reader.files) console.log(f.path, JSON.stringify(f.actions));
+console.log(JSON.stringify(reader.package.pdf));
+reader.close();
+```
+
+```text
+data.csv {"open":false,"save":false}
+index.html {"pdf":{"format":"A4","margin":{"top":"15mm"}}}
+{"format":"A4"}
+```
+
+| Action | Viewers offer | `false` for, say |
+|---|---|---|
+| `open` | showing the file | a data file only the document reads |
+| `save` | saving (downloading) the file as it is | a logo, a script |
+| `print` | printing the page | an on-screen dashboard |
+| `pdf` | saving the page as PDF; page settings instead of `true` set its page | a page that isn't print-ready |
+| `image` | saving the page as an image | a long statement |
+
+- **Each is allowed when left out.** The web viewer hides Download for `save: false`.
+- **They steer viewers; they don't lock the file.** A key that sees a file can always read it with the library. To
+  keep a file from a key, use [groups](#adding-and-reading-files).
+- **Page settings** (`package.pdf` for the document, `actions.pdf` for one page): `format` (`A0`–`A6`, `Letter`,
+  `Legal`, `Tabloid`, `Ledger`), `landscape`, `margin` (`{ top, right, bottom, left }`: `'12mm'`, `'1cm'`, `'0.5in'`,
+  `'20px'`), `scale` (0.1–2), `printBackground`, and `preferCSSPageSize` (the page's CSS `@page` size wins). Writers
+  refuse anything else, so a file never holds settings a browser would reject.
+- **In .NET:** `JazminFileInput.Actions` (`new JazminFileActions { Save = false, PdfSettings = new JazminPdfSettings
+  { Format = "A4" } }`), `JazminPackage.Pdf`, and `reader.Files[i].Actions`.
+
+**In the page,** one template works on screen and on paper:
+
+```js
+if (jazmin.mode === 'print') document.body.classList.add('print'); // 'print' when rendered as a PDF or an image
+printButton.hidden = !jazmin.actions.print;       // { print, pdf, image }: what the viewer offers for this page
+jazmin.setActions({ pdf: { landscape: true } });  // this page, while shown: off, back on, or page settings
+pdfButton.onclick = () => jazmin.savePdf();       // the web viewer opens the print dialog (Save as PDF)
+```
+
+- **`jazmin.actions`** combines the page's file settings, what the viewer can do, and the page's own `setActions`. A
+  page can turn off what its file allows, but can't allow what its file refuses. Another page starts again from its
+  own file's settings.
+- **`print()` and `savePdf()`** throw when the action isn't allowed.
+- **On a server,** `renderPdf` uses the page settings: the package's, then the page's file's, then the page's own, then
+  its `pdf` option. See [Server-Side](Server-Side).

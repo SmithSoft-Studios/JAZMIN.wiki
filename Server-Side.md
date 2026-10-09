@@ -133,6 +133,19 @@ await browser.close();
   an image and a file).
 - **From .NET:** call `renderPdf` from a small Node script; PDF rendering isn't built into the .NET library.
 
+**Coming in 1.4** (merged, not yet released):
+
+- **One PDF per account from one file:** `renderPdf({ file, key, browser, filter: { account } })`. The document sees
+  only those rows, and `jazmin.filter` tells it which.
+- **Print mode:** the page sees `jazmin.mode === 'print'`, so it can show every row and hide its buttons.
+- **Page settings,** each over the ones before: A4 with backgrounds; the package's `pdf`; the page's file's
+  `actions.pdf`; what the page set with `jazmin.setActions({ pdf })`; and the `pdf` option
+  ([file actions](Embedded-Files-and-Documents#print-ready-documents-and-file-actions)).
+- **An image instead:** `renderImage({ file, key, browser, viewport: { width: 1200, height: 800 } })` gives a PNG of
+  the whole page.
+- **The document as one HTML file,** without a browser: `portableHtml('statement.jzm')` gives the viewer with the
+  `.jzm` inside (still encrypted); it opens offline and asks for the key.
+
 ## Async reading and writing
 
 Every read and write has an async form. Use them when a server handles other requests while one of them scans a file,
