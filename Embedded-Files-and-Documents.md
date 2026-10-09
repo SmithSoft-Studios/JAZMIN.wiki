@@ -170,6 +170,7 @@ from the package's `allowedOrigins`), no browser storage, and no sight of the ke
 | `print()`, `navigate(page)`, `ready(info)` | Print, open another page of the package, say the page is complete |
 | `mode`, `filter` *(1.4)* | `'view'`, or `'print'` when rendered as a PDF or image; the rows a PDF was limited to |
 | `actions`, `setActions(changes)`, `savePdf(settings)` *(1.4)* | What the viewer offers for this page; turn it off or back on; save as PDF ([below](#print-ready-documents-and-file-actions)) |
+| `edit`, `await saveChanges({ update, add, delete })` *(1.4)* | What the document may change; save changes ([below](#documents-that-change-their-data)) |
 
 - **Queries run in the viewer,** which holds the reader and the key; only the requested rows cross into the sandbox.
 - **Use relative paths** (`img/logo.svg`, `about.html`), plain scripts rather than modules, and `window.jazmin` rather
@@ -244,3 +245,56 @@ pdfButton.onclick = () => jazmin.savePdf();       // the web viewer opens the pr
 - **`print()` and `savePdf()`** throw when the action isn't allowed.
 - **On a server,** `renderPdf` uses the page settings: the package's, then the page's file's, then the page's own, then
   its `pdf` option. See [Server-Side](Server-Side).
+
+## Documents that change their data
+
+> **Coming in 1.4:** merged, not yet released. Versions 1.0 to 1.3 ignore `package.edit`.
+
+A document can let people change the rows it shows (change them, add some, delete some) when its author allows it in
+the package: `edit: { key, columns, add, delete }`. The page calls `jazmin.saveChanges(...)`; the viewer checks the
+changes, shows them and asks.
+
+- **A file of your own** (not shared), opened with its key: the changes are written into it.
+- **A shared file:** each person works on their own copy. Their changes go back to the owner in a **change file**,
+  sealed with their submission key, and the owner applies it with `applyChanges`. A browser can't change a file on
+  disk, so the web viewer always saves a change file.
+
+A change file carries the values the person saw, so a row someone else changed in the meantime is **held** for the
+owner instead of overwritten:
+
+```js
+import { applyChanges, open, update, write, writeChanges } from '@smithsoft-studios/jazmin';
+
+write('tasks.jzm', [{ id: 1, task: 'Call the client', owner: null }, { id: 2, task: 'Send the quote', owner: null }], {
+  columns: [{ name: 'id', type: 'int', nullable: false }, { name: 'task', type: 'string' }, { name: 'owner', type: 'string' }],
+  files: [{ path: 'index.html', content: '<h1>Tasks</h1>' }],
+  package: { entry: 'index.html', edit: { key: ['id'], columns: ['owner'] } },
+});
+
+// What a viewer does when the document saves its changes: a change file, with the values the person saw.
+const seen = open('tasks.jzm');
+const change = writeChanges(seen, { update: [{ id: 1, owner: 'Ann' }, { id: 2, owner: 'Ann' }] });
+seen.close();
+
+// Meanwhile someone else gives task 2 to Ben.
+update('tasks.jzm', { upsert: [{ id: 2, task: 'Send the quote', owner: 'Ben' }], keyColumns: ['id'] });
+
+const result = applyChanges('tasks.jzm', change);
+console.log(`${result.updated} updated`);
+for (const c of result.conflicts) {
+  for (const col of c.columns) console.log(`task ${c.key.id} held: ${col.name} was ${col.before}, wanted ${col.wanted}, now ${col.now}`);
+}
+```
+
+```text
+1 updated
+task 2 held: owner was null, wanted Ann, now Ben
+```
+
+- **Checked again when applied:** what the document allows *now*, and in a shared file the sender's access: only
+  its partitions and columns. Changes that aren't allowed are **refused**, with the reason.
+- **Held changes** (`conflicts`): rows changed since the sender's copy, an added row whose key is already there, or a
+  row that's gone. `applyChanges(file, change, { overwrite: true })` applies them; `dryRun: true` shows what would
+  happen without writing.
+- **In .NET:** `JazminPackage.Edit`, `JazminFile.WriteChanges` and `JazminFile.ApplyChanges`, with the same change
+  files.
