@@ -307,9 +307,32 @@ cell is the best of 2-3 runs.
 | Filter: country = NA, age > 80 | 23.9 ms | 77.2 ms | **14.6 ms** | 27.0 ms | 243.0 ms |
 | Text search: name contains 'Ndlovu' | 35.0 ms | **23.4 ms** | 27.7 ms | 28.1 ms | 237.1 ms |
 
+**Memory** (peak memory added; each operation in a process of its own, after the same operation on a 1,000-row file
+so each library's code is loaded, with memory sampled throughout; native memory counts too):
+
+| Node.js 24 | JAZMIN | Parquet | Arrow IPC | SQLite | MessagePack |
+|---|---:|---:|---:|---:|---:|
+| Write every row | 173.4 MB | 203.2 MB | 230.7 MB | **24.9 MB** | 44.7 MB |
+| Read every row (objects) | **75.5 MB** | 114.1 MB | 102.2 MB | 282.5 MB | 153.8 MB |
+| Sum one column | 11.1 MB | 35.1 MB | 12.9 MB | **1.9 MB** | 154.3 MB |
+| Find one row by id | 1.7 MB | 86.8 MB | 13.3 MB | **0.0 MB** | 153.7 MB |
+| Filter | 11.3 MB | 48.3 MB | 14.0 MB | **1.7 MB** | 150.9 MB |
+| Text search | 33.8 MB | 18.9 MB | 15.7 MB | **1.9 MB** | 152.4 MB |
+
+| .NET 10 | JAZMIN | Parquet | Arrow IPC | SQLite | MessagePack |
+|---|---:|---:|---:|---:|---:|
+| Write every row | 72.7 MB | 58.0 MB | 48.0 MB | **18.2 MB** | 23.8 MB |
+| Read every row (objects) | 58.7 MB | 94.4 MB | 72.0 MB | **14.3 MB** | 55.7 MB |
+| Sum one column | 16.2 MB | 10.5 MB | 14.1 MB | **1.8 MB** | 56.1 MB |
+| Find one row by id | 6.3 MB | 84.5 MB | 13.8 MB | **0.1 MB** | 55.7 MB |
+| Filter | 26.1 MB | 27.4 MB | 15.4 MB | **1.8 MB** | 55.7 MB |
+| Text search | 48.8 MB | 32.9 MB | 23.5 MB | **1.8 MB** | 55.7 MB |
+
+SQLite needs almost no memory for a query: it reads its file a page at a time through a small cache.
+
 - **Where JAZMIN leads:**
   - the smallest file, with its 3 indexes;
-  - the fastest read of every row;
+  - the fastest read of every row (in Node, also with the least memory);
   - finding one row by id second only to SQLite;
   - the only one with keys, encryption and per-key access.
 - **What it can work towards:**
@@ -318,6 +341,7 @@ cell is the best of 2-3 runs.
     faster (JAZMIN trades that speed for a smaller file);
   - text search for a common word, where its trigram index is slower than a scan;
   - writing, where MessagePack is 4-5 times faster.
+  - memory for text searches (the whole trigram index is loaded) and for writing in Node.
 - **Run them yourself:**
   - Node: `npm install` then `npm run bench` in `js/bench/formats`;
   - .NET: `dotnet run -c Release --project bench/Jazmin.FormatBenchmarks` in `dotnet/`.
