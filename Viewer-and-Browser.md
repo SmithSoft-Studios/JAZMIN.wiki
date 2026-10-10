@@ -271,6 +271,7 @@ library agrees: true
 | `await JazminBrowser.exportBlob(reader, 'csv' \| 'json' \| 'xml', options)` | The export as a `Blob` to save, written in parts (next release) |
 | `await JazminBrowser.shapeSchema(reader, shape)` | The JSON Schema of a shape's output; throws where the shape doesn't fit (next release) |
 | `await reader.shapes()` | The export shapes saved in the file that this key can use; pass one's name as `shape` (next release) |
+| `JazminBrowser.from(reader)` | A LINQ-style query with arrow functions, awaited: `await JazminBrowser.from(reader).where((t) => t.city === 'Durban').toArray()` ([Reading and Querying](Reading-and-Querying#queries-with-arrow-functions-next-release); next release) |
 | `reader.files`, `reader.metadata`, `reader.access`, `reader.tables`, `reader.submissionKey` | As in the library |
 
 **Long reads (next release):** `onProgress({ done, total, matches })` is called after each chunk read (chunks done, chunks

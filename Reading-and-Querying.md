@@ -148,6 +148,33 @@ transactions, fetching one day's 549 rows took 673 ms in time order and 62 ms so
 const rows = [...rowIds].sort((a, b) => a - b).map((id) => reader.get(id)); // one pass over the file
 ```
 
+## Queries with arrow functions (next release)
+
+`from(reader)` queries a table LINQ-style, with arrow functions, in Node and the browser (`await
+JazminBrowser.from(reader)…`). The reader still uses its indexes, statistics and sort order, and reads only the columns
+the functions use:
+
+```js
+const big = from(transactions)
+  .where((t) => t.category === 'Travel' && t.amount < -20000)   // read as { category: 'Travel', amount: { lt: -20000 } }
+  .join(from(clients), (t) => t.client, (c) => c.id, (t, c) => ({ name: c.name, amount: t.amount }))
+  .orderBy((x) => Number(x.amount))
+  .toArray();
+
+const city = 'Durban';
+from(clients).where((c, $) => c.city === $.city, { city }).count(); // values from outside: the second argument
+```
+
+- **How:** `where` reads the function's text (JavaScript gives a library no description of a function, as C# does for
+  LINQ) and turns comparisons, `&&` / `||` / `!`, `.includes` / `.startsWith` / `.toLowerCase().includes` on text,
+  `[…].includes(t.column)` and `== null` into the [filter language](Filter-Language).
+- **Always the function's answer:** the filter only narrows the rows read; the function still runs on them, unless the
+  filter says exactly what it says. A function it can't fully read (a helper, a regular expression) reads more rows,
+  but gives the right ones. `explain()` shows the filter, the columns, and what wasn't translated.
+- **The rest runs in memory**, as LINQ to Objects: `select`, `orderBy` / `thenBy`, `skip` / `take`, `join`,
+  `groupJoin`, `groupBy`, `count`, `sum`, `min`, `max`, `average`, `first`, `any`.
+- Measured on 1,000,000 transactions: 0.12-0.21 s per query, against 0.6 s for plain JavaScript over every row.
+
 ## Reading in .NET
 
 ```csharp

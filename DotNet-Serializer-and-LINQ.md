@@ -546,6 +546,15 @@ The parts of a query that run in memory are compiled the first time a query of t
 call's values: a lookup in a loop, `q.Where(c => c.Id == id).Select(c => c.Name)`, takes 0.34 ms instead of 1.05 ms.
 The same holds for `reader.Query<T>(predicate)`. Nothing to set up.
 
+### LINQ in the browser: Blazor WebAssembly (next release)
+
+The library runs in the browser with Blazor WebAssembly, LINQ included: the sample
+[dotnet/samples/Jazmin.Blazor](https://github.com/SmithSoft-Studios/JAZMIN/tree/main/dotnet/samples/Jazmin.Blazor) makes a
+file of two tables in the browser and queries both, in lambda and query syntax. **Unencrypted files only:** .NET in the
+browser has no AES-GCM or ECDSA, which files locked with a key or password, and shared files, need. For those, use the
+[viewer or the browser reader](Viewer-and-Browser) (JavaScript, with `JazminBrowser.from` for LINQ-style queries), or
+the library on a server.
+
 ## Streaming
 
 ```csharp
