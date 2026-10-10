@@ -100,8 +100,47 @@ i7-12700H). The three ways read and use the same:
 | A filter that reads every row | 8.3–11 s | 166 MB, at most 69 KB at a time | peak 100–212 MB |
 
 A larger file reads about as little to open and to look up a row; only filters that read every row take longer.
-"Save as HTML" is the one form that opens with no choosing, because the file is inside the page: the browser then
-holds all of it.
+To open a file with no choosing, it must come inside the page ("Save as HTML") or as a script (below): the browser
+then holds all of it.
+
+### Small files with no choosing: the file as a script
+
+> **Coming in the next release:** merged, not yet released.
+
+A page opened from disk can't read a `.jzm` by its path, but it can load a script from any folder. Make the file into
+one, and your page opens it with no choosing:
+
+```bash
+jazmin script reports/statement.jzm      # writes reports/statement.jzm.js
+```
+
+In code: `portableScript(file)` in Node, `JazminFile.PortableScript(path)` in .NET (the same text). Your page, with the
+browser reader:
+
+```html
+<script src="jazmin-browser.js"></script>
+<script>
+  JazminBrowser.openScript('../reports/statement.jzm.js', { password })   // or 'file:///C:/Reports/statement.jzm.js'
+    .then((table) => table.query({ country: 'ZA' }, { limit: 50 }))
+    .then(({ rows, total }) => console.log(total, rows));
+</script>
+```
+
+- **The path** is relative to the page, or a `file:///` address (forward slashes, `%20` for spaces). A page can open
+  several such files.
+- **The file inside is the `.jzm` as it is,** still encrypted: the page still needs the key or password.
+- **The page holds the whole file in memory.** Make the script again whenever the `.jzm` changes.
+- **A `.jzm.js` is a script, and the page runs it:** load only scripts you made, or trust.
+- **Size:** best under about 20 MB. Chrome and Edge can't load a script of a file over about 380 MB, so
+  `portableScript` refuses one.
+
+Measured (`npm run bench:viewer -- --script`) in Chrome, Edge and Firefox:
+
+| File (script) | Load and open | One lookup | Memory the page holds |
+|---|---|---|---|
+| 0.4 MB (0.5 MB) | 9–12 ms | 7–18 ms | within the browser's own variation |
+| 21 MB (28 MB) | 0.2–0.4 s | 7–14 ms | about 60–110 MB |
+| 101 MB (135 MB) | 1.3–6.2 s | 15–22 ms | 400–450 MB, peaks of 740–850 MB |
 
 ## The browser reader
 

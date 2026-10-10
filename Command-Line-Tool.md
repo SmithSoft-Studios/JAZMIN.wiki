@@ -16,6 +16,7 @@ npm install -g @smithsoft-studios/jazmin # or install it: then just `jazmin --he
 | `jazmin advise <file> --column <name>` | Layout advice for lookups of a column |
 | `jazmin convert <input> <output>` | JSON, JSON Lines, CSV or XML to `.jzm` (`--sorted-by a,b`), or `.jzm` to JSON, CSV or XML (`--filter`) |
 | `jazmin keygen [--access]` | A new key or, with `--access`, an access key issued from the owner key |
+| `jazmin script <file.jzm> [<file.js>] [--name <name>]` | The file as a script (default: `<file.jzm>.js` beside it), which a page opened from disk opens with `JazminBrowser.openScript()` ([Viewer and Browser](Viewer-and-Browser#small-files-with-no-choosing-the-file-as-a-script)). Needs no key: the file inside stays encrypted. **Coming in the next release** |
 
 Every command takes `--help`, and `--table <name>` picks a table in a file with several.
 
