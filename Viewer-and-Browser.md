@@ -18,13 +18,15 @@ The viewer opens a `.jzm` file and shows:
 - its **data**, as a table you can filter, sort and page;
 - its **files**, to open or save.
 
-It comes in three forms:
+It comes in these forms:
 
 | Form | How | Good for |
 |---|---|---|
 | **Installed app** | Host `js/viewer` and `js/browser` side by side over HTTPS; people choose "Install". Chrome and Edge then open `.jzm` files with it, also offline | People who receive `.jzm` files often |
 | **Hosted page** | The same folders on any web server; choose or drop a file | Anyone with a link |
-| **One HTML file** | "Save as HTML" in the viewer: the viewer and the `.jzm` in one file, opened by double-click, offline | Sending a document to someone once (best under about 50 MB; many mail systems block `.html` attachments) |
+| **Folder on disk** | The same folders on a computer; double-click `viewer/index.html`, then choose or drop a file ([From disk](#from-disk-and-in-your-own-page)) | No web server and no Node; files of any size |
+| **In your own page** | `<iframe src="viewer/index.html">` in a page of yours, on a web server or on disk; people choose a file in the viewer, or your page passes it one ([From disk](#from-disk-and-in-your-own-page)) | Your own page around the viewer |
+| **One HTML file** | "Save as HTML" in the viewer: the viewer and the `.jzm` in one file, opened by double-click, offline | Sending a document to someone once (best under about 50 MB, because the browser holds the whole file; many mail systems block `.html` attachments) |
 
 Try it locally with `npm run viewer` in the repository's `js/` folder. A saved HTML file still asks for the key: the data
 inside it stays encrypted.
@@ -46,6 +48,60 @@ inside it stays encrypted.
   no last-seen record, because people can clear browser storage. Use online keys when expiry matters.
 - **Tested** in Chrome, Edge, Firefox and Safari, with phones (Safari on iPhone, Chrome on Android) checked by hand
   before each release.
+
+### From disk, and in your own page
+
+The viewer needs no web server and no Node. A page opened from disk (`file://`) can't read a file beside it by itself
+(browsers refuse), so the person chooses the file or drops it, and the viewer reads only the parts it needs, straight
+from disk. Three ways:
+
+1. **The viewer's folder:** `viewer` and `browser` side by side (from the npm package, or `js/` in the repository);
+   double-click `viewer/index.html`.
+2. **The viewer in your own page:** `<iframe src="viewer/index.html">`; people choose or drop the file in it.
+3. **Your page passes the file:** your page has its own button or drop area, and hands the viewer the file.
+
+> **Coming in the next release:** merged, not yet released: way 3. Ways 1 and 2 work in 1.4.0.
+
+```html
+<input id="pick" type="file" accept=".jzm">
+<iframe id="viewer" src="viewer/index.html" title="JAZMIN viewer"></iframe>
+<script>
+  const viewer = document.getElementById('viewer');
+  document.getElementById('pick').addEventListener('change', (event) => {
+    const file = event.target.files[0];
+    if (file) viewer.contentWindow.postMessage({ type: 'jazmin:open', file, name: file.name }, '*');
+  });
+  // How it opens: 'opened', 'locked' (the person types the key in the viewer), or 'failed' with a message.
+  addEventListener('message', (event) => {
+    if (event.source === viewer.contentWindow && event.data?.type === 'jazmin:status') {
+      console.log(event.data.name, event.data.state, event.data.message ?? '');
+    }
+  });
+</script>
+```
+
+- **The file stays on disk:** your page hands over a reference to it, and the viewer reads the slices it needs.
+- **Send the message once the iframe has loaded;** one sent earlier is lost. Send it to `'*'` from a page on disk
+  (origin `null`), and to the viewer's origin from a web server.
+- **Your page hears how the file opens, and nothing else:** the key is typed in the viewer, and the data stays there.
+- **Only the page holding the iframe can pass files:** a document inside a `.jzm` can't, and a viewer that isn't in a
+  frame takes none this way.
+- **What your page can reach:** across sites, and from disk in Chrome and Edge, nothing inside the viewer. On the same
+  site, and from disk in Firefox (within one folder), it can, key field included: put the viewer only in pages you
+  trust. Hosting the viewer for others? `Content-Security-Policy: frame-ancestors 'self'` stops other sites showing it.
+
+**Measured** (`npm run bench:viewer`) on a 201 MB file of 10,000,000 rows in Chrome, Edge and Firefox (Windows 11,
+i7-12700H). The three ways read and use the same:
+
+| Step | Time | Read from disk | Extra memory |
+|---|---|---|---|
+| Open, first page of rows | 62–130 ms | 0.07 MB | |
+| Find one row by id | 67–81 ms | 0.15 MB | 19–30 MB after the lookup (once 92 MB, Firefox) |
+| A filter that reads every row | 8.3–11 s | 166 MB, at most 69 KB at a time | peak 100–212 MB |
+
+A larger file reads about as little to open and to look up a row; only filters that read every row take longer.
+"Save as HTML" is the one form that opens with no choosing, because the file is inside the page: the browser then
+holds all of it.
 
 ## The browser reader
 
