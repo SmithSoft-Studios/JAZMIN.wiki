@@ -366,3 +366,41 @@ your export.
 - **`$sort` holds its list in memory** before writing. For very large lists, rely on the file's own order.
 - **Stream to disk** with `exportFile(reader, 'json' | 'xml', path, { shape })` (.NET `WriteJson` / `WriteXml`) instead
   of building a string.
+
+## Save shapes in the file (next release)
+
+A file can carry its own export shapes, each under a name. Whoever opens it can export "Monthly totals" without writing
+the shape again: the [viewer](Viewer-and-Browser) lists them under Export ▾, the [command-line tool](Command-Line-Tool)
+takes `--shape "Monthly totals"`, and code passes the name where it would pass a shape.
+
+```js
+write('statement.jzm', rows, {
+  columns, key,
+  shapes: [
+    { name: 'Monthly totals', description: 'Spending per category', default: true, shape: totals },
+    { name: 'Fees', table: 'fees', shape: { $rows: { date: 'date', fee: 'amount' } } },
+  ],
+});
+const reader = open('statement.jzm', { key });
+reader.shapes;                                 // the shapes this key can use
+toJSON(reader, { shape: 'Monthly totals' });  // a saved shape, run on its own table
+update('statement.jzm', { key, addShapes: [fees], removeShapes: ['Old'] }); // append() too
+```
+
+```csharp
+var totals = new JazminSavedShape("Monthly totals", JsonNode.Parse(totalsJson)!.AsObject()) { IsDefault = true };
+// JazminWriteOptions.Shapes = [totals]; JazminUpdate / JazminAppend: AddShapes, RemoveShapes
+using var reader = JazminReader.Open("statement.jzm", new JazminReadOptions { Key = key });
+var json = JazminShape.FromFile(reader, "Monthly totals").ToJson(reader);
+```
+
+- **A saved shape has** a `name` (unique in the file), the `shape`, and optionally a `description`, `default` (offered
+  first) and `table` (the table it reads; the first when left out).
+- **It stays with the file:** append, update, compaction and key rotation keep it, encrypted like embedded files.
+- **Shared files: each key sees only the shapes it can use.** `groups` says which keys see a shape, as for
+  [embedded files](Embedded-Files-and-Documents): `'*'` (everyone, the default), partition names, or named file groups.
+  Every key that would see a shape must see every column it uses; otherwise the file isn't written, and a later grant
+  that would show the shape to such a key is refused, naming the key and the column. So different people can see
+  different shapes in the same file.
+- **Older versions** (1.0 to 1.4) read such files as before, without the shapes; when they append to, update or compact
+  one, the shapes are left out.

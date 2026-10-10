@@ -60,6 +60,9 @@ inside it stays encrypted.
   the file's tables and **the columns your key can see**: for a key that can't see `balance`, it says
   `Shape at shape[].balance: unknown or hidden column 'balance'`. **Preview** shows the start of the output, **JSON
   Schema** its schema, and **Export JSON / XML** saves it, for the filter's rows or every row.
+- **Shapes saved in the file** ([Export Shapes](Export-Shapes#save-shapes-in-the-file-next-release)) are listed under
+  Export ▾, the default first, each with JSON and XML. A key sees only the shapes it can use. The shape box can start
+  from one.
 
 **Limits:**
 
@@ -262,6 +265,7 @@ library agrees: true
 | `await JazminBrowser.toJSON / toCSV / toXML(reader, { filter, select, offset, limit, shape, maxLength, signal, onProgress, ... })` | The libraries' export text (next release); `maxLength` stops early, for previews |
 | `await JazminBrowser.exportBlob(reader, 'csv' \| 'json' \| 'xml', options)` | The export as a `Blob` to save, written in parts (next release) |
 | `await JazminBrowser.shapeSchema(reader, shape)` | The JSON Schema of a shape's output; throws where the shape doesn't fit (next release) |
+| `await reader.shapes()` | The export shapes saved in the file that this key can use; pass one's name as `shape` (next release) |
 | `reader.files`, `reader.metadata`, `reader.access`, `reader.tables`, `reader.submissionKey` | As in the library |
 
 **Long reads (next release):** `onProgress({ done, total, matches })` is called after each chunk read (chunks done, chunks
