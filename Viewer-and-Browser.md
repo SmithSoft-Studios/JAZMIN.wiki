@@ -40,6 +40,16 @@ inside it stays encrypted.
   everything in a browser, the owner grants themselves a full-read access key:
   `grantAccess(file, owner, key, { rows: '*', columns: '*' })`.
 
+**Filtering a large file** (coming in the next release: merged, not yet released):
+
+- **The first page of matches shows at once,** and the rest are counted while the rows show: "Rows 1–50 · 361 matches
+  so far · counting 7%" with Stop, then the total and how long the filter took.
+- **When the first page takes a moment** (few matches, or none), an overlay covers the rows: "Searching 25,000,000
+  rows…", how far it is, the matches so far, and Stop.
+- **Make filters fast where people use them:** index the columns people filter by, or sort the file by one. On a 500 MB
+  file of 25,000,000 rows, `{ "amount": 88 }` (no index) shows its first page in 0.4 s and counts all 4,777 matches in
+  about 20 s; with an index on `amount`, counting takes milliseconds.
+
 **Limits:**
 
 - **Brotli sections can't be read:** browsers have no Brotli decompressor. Write files meant for browsers with deflate
@@ -63,9 +73,10 @@ from disk. Three ways:
 > **Coming in the next release:** merged, not yet released: way 3. Ways 1 and 2 work in 1.4.0.
 
 > **A sample to try:** [js/examples/from-disk](https://github.com/SmithSoft-Studios/JAZMIN/tree/main/js/examples/from-disk)
-> builds a folder you can copy anywhere and double-click: a page that opens a small file with no choosing (below), a
-> start page that asks for a file (Browse, or drop it) and then opens it in the viewer, and the viewer. Its README
-> explains how both work.
+> builds a folder you can copy anywhere and double-click, with demo data (`node examples/from-disk/make.mjs` in `js/`,
+> about 7 seconds): a statement that opens by itself, with totals and a search; a start page that asks for a file and
+> opens it in the viewer; and 1,000,000 card transactions, indexed on the columns people filter by, which answer the
+> filters it suggests in 10–80 ms, totals included. Its README explains how both ways work.
 
 ```html
 <input id="pick" type="file" accept=".jzm">
@@ -86,6 +97,8 @@ from disk. Three ways:
 ```
 
 - **The file stays on disk:** your page hands over a reference to it, and the viewer reads the slices it needs.
+- **Your page can also show a filter's rows:** `postMessage({ type: 'jazmin:filter', filter }, '*')` does what typing
+  it in the viewer's Filter box does, once a file is open (next release). The sample's Try buttons use it.
 - **Send the message once the iframe has loaded;** one sent earlier is lost. Send it to `'*'` from a page on disk
   (origin `null`), and to the viewer's origin from a web server.
 - **Your page hears how the file opens, and nothing else:** the key is typed in the viewer, and the data stays there.
@@ -229,13 +242,16 @@ library agrees: true
 | Browser reader | Returns |
 |---|---|
 | `await JazminBrowser.open(source, { key, password, unlockToken, table })` | A reader |
-| `reader.find(filter, { select, offset, limit })` | An async iterator of rows |
-| `await reader.query(filter, { select, offset, limit, total })` | `{ rows, total }`; `total: false` skips counting |
-| `await reader.count(filter)` | The number of matching rows |
+| `reader.find(filter, { select, offset, limit, signal, onProgress })` | An async iterator of rows |
+| `await reader.query(filter, { select, offset, limit, total, signal, onProgress })` | `{ rows, total }`; `total: false` skips counting |
+| `await reader.count(filter, { signal, onProgress })` | The number of matching rows |
 | `await reader.columnArrays(filter, { select })` | Typed arrays per column |
 | `await reader.explain(filter, { analyze })` | The plan and, with `analyze`, what it read |
 | `await reader.readFile(path)` | An embedded file's bytes |
 | `reader.files`, `reader.metadata`, `reader.access`, `reader.tables`, `reader.submissionKey` | As in the library |
+
+**Long reads (next release):** `onProgress({ done, total, matches })` is called after each chunk read (chunks done, chunks
+to read, matches so far); aborting the `AbortSignal` stops the read between chunks, rejecting with an `AbortError`.
 
 ## Opening a file by URL
 
