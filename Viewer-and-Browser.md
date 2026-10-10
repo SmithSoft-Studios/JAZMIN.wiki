@@ -64,7 +64,8 @@ from disk. Three ways:
 
 > **A sample to try:** [js/examples/from-disk](https://github.com/SmithSoft-Studios/JAZMIN/tree/main/js/examples/from-disk)
 > builds a folder you can copy anywhere and double-click: a page that opens a small file with no choosing (below), a
-> page that passes a chosen file to the viewer, and the viewer. Its README explains how both work.
+> start page that asks for a file (Browse, or drop it) and then opens it in the viewer, and the viewer. Its README
+> explains how both work.
 
 ```html
 <input id="pick" type="file" accept=".jzm">
