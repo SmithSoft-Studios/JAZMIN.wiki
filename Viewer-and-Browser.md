@@ -62,6 +62,10 @@ from disk. Three ways:
 
 > **Coming in the next release:** merged, not yet released: way 3. Ways 1 and 2 work in 1.4.0.
 
+> **A sample to try:** [js/examples/from-disk](https://github.com/SmithSoft-Studios/JAZMIN/tree/main/js/examples/from-disk)
+> builds a folder you can copy anywhere and double-click: a page that opens a small file with no choosing (below), a
+> page that passes a chosen file to the viewer, and the viewer. Its README explains how both work.
+
 ```html
 <input id="pick" type="file" accept=".jzm">
 <iframe id="viewer" src="viewer/index.html" title="JAZMIN viewer"></iframe>
