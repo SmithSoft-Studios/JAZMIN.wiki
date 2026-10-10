@@ -50,6 +50,17 @@ inside it stays encrypted.
   file of 25,000,000 rows, `{ "amount": 88 }` (no index) shows its first page in 0.4 s and counts all 4,777 matches in
   about 20 s; with an index on `amount`, counting takes milliseconds.
 
+**Exporting** (next release):
+
+- **Export ▾** beside the filter saves the rows it matches (every row without a filter) as **CSV, JSON or XML**: the
+  same text as the libraries' `toCSV`, `toJSON` and `toXML` ([Converting JSON, CSV and XML](Converting-JSON-CSV-XML)). A long export
+  shows its progress, with Stop.
+- **Export ▾ → With a shape…** opens a box for an [export shape](Export-Shapes): one entry per client with their
+  transactions and totals, a chart's data set, rows linked across tables. The shape is **checked as you type** against
+  the file's tables and **the columns your key can see**: for a key that can't see `balance`, it says
+  `Shape at shape[].balance: unknown or hidden column 'balance'`. **Preview** shows the start of the output, **JSON
+  Schema** its schema, and **Export JSON / XML** saves it, for the filter's rows or every row.
+
 **Limits:**
 
 - **Brotli sections can't be read:** browsers have no Brotli decompressor. Write files meant for browsers with deflate
@@ -248,6 +259,9 @@ library agrees: true
 | `await reader.columnArrays(filter, { select })` | Typed arrays per column |
 | `await reader.explain(filter, { analyze })` | The plan and, with `analyze`, what it read |
 | `await reader.readFile(path)` | An embedded file's bytes |
+| `await JazminBrowser.toJSON / toCSV / toXML(reader, { filter, select, offset, limit, shape, maxLength, signal, onProgress, ... })` | The libraries' export text (next release); `maxLength` stops early, for previews |
+| `await JazminBrowser.exportBlob(reader, 'csv' \| 'json' \| 'xml', options)` | The export as a `Blob` to save, written in parts (next release) |
+| `await JazminBrowser.shapeSchema(reader, shape)` | The JSON Schema of a shape's output; throws where the shape doesn't fit (next release) |
 | `reader.files`, `reader.metadata`, `reader.access`, `reader.tables`, `reader.submissionKey` | As in the library |
 
 **Long reads (next release):** `onProgress({ done, total, matches })` is called after each chunk read (chunks done, chunks
