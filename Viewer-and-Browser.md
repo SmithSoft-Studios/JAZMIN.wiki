@@ -90,7 +90,10 @@ from disk. Three ways:
 > builds a folder you can copy anywhere and double-click, with demo data (`node examples/from-disk/make.mjs` in `js/`,
 > about 7 seconds): a statement that opens by itself, with totals and a search; a start page that asks for a file and
 > opens it in the viewer; and 1,000,000 card transactions, indexed on the columns people filter by, which answer the
-> filters it suggests in 10–80 ms, totals included. Its README explains how both ways work.
+> filters it suggests in 10–80 ms, totals included. Its README explains how both ways work. **Four demos** (next
+> release) show what a file can do: export shapes (a chart's data from a saved shape in one call, a shape lab), several
+> tables linked by a saved shape, documents (a print-ready report and a task list that saves changes) and one file
+> opened with three access keys side by side.
 
 ```html
 <input id="pick" type="file" accept=".jzm">
@@ -161,6 +164,8 @@ browser reader:
 - **The path** is relative to the page, or a `file:///` address (forward slashes, `%20` for spaces). A page can open
   several such files.
 - **The file inside is the `.jzm` as it is,** still encrypted: the page still needs the key or password.
+- **To show it in the viewer** (next release): `const bytes = await JazminBrowser.scriptBytes(url)`, then
+  `viewer.contentWindow.postMessage({ type: 'jazmin:open', file: new Blob([bytes]), name }, '*')`.
 - **The page holds the whole file in memory.** Make the script again whenever the `.jzm` changes.
 - **A `.jzm.js` is a script, and the page runs it:** load only scripts you made, or trust.
 - **Size:** best under about 20 MB. Chrome and Edge can't load a script of a file over about 380 MB, so
