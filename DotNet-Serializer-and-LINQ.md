@@ -546,7 +546,7 @@ The parts of a query that run in memory are compiled the first time a query of t
 call's values: a lookup in a loop, `q.Where(c => c.Id == id).Select(c => c.Name)`, takes 0.34 ms instead of 1.05 ms.
 The same holds for `reader.Query<T>(predicate)`. Nothing to set up.
 
-### LINQ in the browser: Blazor WebAssembly (next release)
+### LINQ in the browser: Blazor WebAssembly (1.5.0)
 
 The library runs in the browser with Blazor WebAssembly, LINQ included: the sample
 [dotnet/samples/Jazmin.Blazor](https://github.com/SmithSoft-Studios/JAZMIN/tree/main/dotnet/samples/Jazmin.Blazor) makes a

@@ -12,12 +12,12 @@ npm install -g @smithsoft-studios/jazmin # or install it: then just `jazmin --he
 |---|---|
 | `jazmin inspect <file>` | What the file holds, as JSON: format, encryption, tables, rows, chunks, sort order, columns, indexes, access and embedded files |
 | `jazmin query <file> --filter '<json>' --select a,b --offset n --limit n --format jsonl\|json\|csv` | The matching rows, as JSON lines (the default), a JSON array or CSV |
-| `jazmin query <file> --shape '<name>' \| --shape-file <shape.json> --format json\|xml` | The output of an [export shape](Export-Shapes) saved in the file (by name) or in a JSON file, as JSON (the default) or XML (next release); `inspect` lists a file's saved shapes |
+| `jazmin query <file> --shape '<name>' \| --shape-file <shape.json> --format json\|xml` | The output of an [export shape](Export-Shapes) saved in the file (by name) or in a JSON file, as JSON (the default) or XML (1.5.0); `inspect` lists a file's saved shapes |
 | `jazmin explain <file> --filter '<json>' --analyze` | How a query runs and, with `--analyze`, what it read |
 | `jazmin advise <file> --column <name>` | Layout advice for lookups of a column |
 | `jazmin convert <input> <output>` | JSON, JSON Lines, CSV or XML to `.jzm` (`--sorted-by a,b`), or `.jzm` to JSON, CSV or XML (`--filter`) |
 | `jazmin keygen [--access]` | A new key or, with `--access`, an access key issued from the owner key |
-| `jazmin script <file.jzm> [<file.js>] [--name <name>]` | The file as a script (default: `<file.jzm>.js` beside it), which a page opened from disk opens with `JazminBrowser.openScript()` ([Viewer and Browser](Viewer-and-Browser#small-files-with-no-choosing-the-file-as-a-script)). Needs no key: the file inside stays encrypted. **Coming in the next release** |
+| `jazmin script <file.jzm> [<file.js>] [--name <name>]` | The file as a script (default: `<file.jzm>.js` beside it), which a page opened from disk opens with `JazminBrowser.openScript()` ([Viewer and Browser](Viewer-and-Browser#small-files-with-no-choosing-the-file-as-a-script)). Needs no key: the file inside stays encrypted. **New in 1.5.0** |
 
 Every command takes `--help`, and `--table <name>` picks a table in a file with several.
 

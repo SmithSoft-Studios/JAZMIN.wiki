@@ -148,7 +148,7 @@ transactions, fetching one day's 549 rows took 673 ms in time order and 62 ms so
 const rows = [...rowIds].sort((a, b) => a - b).map((id) => reader.get(id)); // one pass over the file
 ```
 
-## Queries with arrow functions (next release)
+## Queries with arrow functions (1.5.0)
 
 `from(reader)` queries a table LINQ-style, with arrow functions, in Node and the browser (`await
 JazminBrowser.from(reader)…`). The reader still uses its indexes, statistics and sort order, and reads only the columns

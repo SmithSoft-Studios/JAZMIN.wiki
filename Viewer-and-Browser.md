@@ -40,7 +40,7 @@ inside it stays encrypted.
   everything in a browser, the owner grants themselves a full-read access key:
   `grantAccess(file, owner, key, { rows: '*', columns: '*' })`.
 
-**Filtering a large file** (coming in the next release: merged, not yet released):
+**Filtering a large file** (1.5.0):
 
 - **The first page of matches shows at once,** and the rest are counted while the rows show: "Rows 1–50 · 361 matches
   so far · counting 7%" with Stop, then the total and how long the filter took.
@@ -50,7 +50,7 @@ inside it stays encrypted.
   file of 25,000,000 rows, `{ "amount": 88 }` (no index) shows its first page in 0.4 s and counts all 4,777 matches in
   about 20 s; with an index on `amount`, counting takes milliseconds.
 
-**Exporting** (next release):
+**Exporting** (1.5.0):
 
 - **Export ▾** beside the filter saves the rows it matches (every row without a filter) as **CSV, JSON or XML**: the
   same text as the libraries' `toCSV`, `toJSON` and `toXML` ([Converting JSON, CSV and XML](Converting-JSON-CSV-XML)). A long export
@@ -60,7 +60,7 @@ inside it stays encrypted.
   the file's tables and **the columns your key can see**: for a key that can't see `balance`, it says
   `Shape at shape[].balance: unknown or hidden column 'balance'`. **Preview** shows the start of the output, **JSON
   Schema** its schema, and **Export JSON / XML** saves it, for the filter's rows or every row.
-- **Shapes saved in the file** ([Export Shapes](Export-Shapes#save-shapes-in-the-file-next-release)) are listed under
+- **Shapes saved in the file** ([Export Shapes](Export-Shapes#save-shapes-in-the-file-150)) are listed under
   Export ▾, the default first, each with JSON and XML. A key sees only the shapes it can use. The shape box can start
   from one.
 
@@ -84,7 +84,7 @@ from disk. Three ways:
 2. **The viewer in your own page:** `<iframe src="viewer/index.html">`; people choose or drop the file in it.
 3. **Your page passes the file:** your page has its own button or drop area, and hands the viewer the file.
 
-> **Coming in the next release:** merged, not yet released: way 3. Ways 1 and 2 work in 1.4.0.
+> **New in 1.5.0:** way 3. Ways 1 and 2 work in 1.4.0 too.
 
 > **A sample to try:** [js/examples/from-disk](https://github.com/SmithSoft-Studios/JAZMIN/tree/main/js/examples/from-disk)
 > builds a folder you can copy anywhere and double-click, with demo data (`node examples/from-disk/make.mjs` in `js/`,
@@ -115,7 +115,7 @@ from disk. Three ways:
 
 - **The file stays on disk:** your page hands over a reference to it, and the viewer reads the slices it needs.
 - **Your page can also show a filter's rows:** `postMessage({ type: 'jazmin:filter', filter }, '*')` does what typing
-  it in the viewer's Filter box does, once a file is open (next release). The sample's Try buttons use it.
+  it in the viewer's Filter box does, once a file is open (1.5.0). The sample's Try buttons use it.
 - **Send the message once the iframe has loaded;** one sent earlier is lost. Send it to `'*'` from a page on disk
   (origin `null`), and to the viewer's origin from a web server.
 - **Your page hears how the file opens, and nothing else:** the key is typed in the viewer, and the data stays there.
@@ -140,7 +140,7 @@ then holds all of it.
 
 ### Small files with no choosing: the file as a script
 
-> **Coming in the next release:** merged, not yet released.
+> **New in 1.5.0.**
 
 A page opened from disk can't read a `.jzm` by its path, but it can load a script from any folder. Make the file into
 one, and your page opens it with no choosing:
@@ -164,7 +164,7 @@ browser reader:
 - **The path** is relative to the page, or a `file:///` address (forward slashes, `%20` for spaces). A page can open
   several such files.
 - **The file inside is the `.jzm` as it is,** still encrypted: the page still needs the key or password.
-- **To show it in the viewer** (next release): `const bytes = await JazminBrowser.scriptBytes(url)`, then
+- **To show it in the viewer** (1.5.0): `const bytes = await JazminBrowser.scriptBytes(url)`, then
   `viewer.contentWindow.postMessage({ type: 'jazmin:open', file: new Blob([bytes]), name }, '*')`.
 - **The page holds the whole file in memory.** Make the script again whenever the `.jzm` changes.
 - **A `.jzm.js` is a script, and the page runs it:** load only scripts you made, or trust.
@@ -267,14 +267,14 @@ library agrees: true
 | `await reader.columnArrays(filter, { select })` | Typed arrays per column |
 | `await reader.explain(filter, { analyze })` | The plan and, with `analyze`, what it read |
 | `await reader.readFile(path)` | An embedded file's bytes |
-| `await JazminBrowser.toJSON / toCSV / toXML(reader, { filter, select, offset, limit, shape, maxLength, signal, onProgress, ... })` | The libraries' export text (next release); `maxLength` stops early, for previews |
-| `await JazminBrowser.exportBlob(reader, 'csv' \| 'json' \| 'xml', options)` | The export as a `Blob` to save, written in parts (next release) |
-| `await JazminBrowser.shapeSchema(reader, shape)` | The JSON Schema of a shape's output; throws where the shape doesn't fit (next release) |
-| `await reader.shapes()` | The export shapes saved in the file that this key can use; pass one's name as `shape` (next release) |
-| `JazminBrowser.from(reader)` | A LINQ-style query with arrow functions, awaited: `await JazminBrowser.from(reader).where((t) => t.city === 'Durban').toArray()` ([Reading and Querying](Reading-and-Querying#queries-with-arrow-functions-next-release); next release) |
+| `await JazminBrowser.toJSON / toCSV / toXML(reader, { filter, select, offset, limit, shape, maxLength, signal, onProgress, ... })` | The libraries' export text (1.5.0); `maxLength` stops early, for previews |
+| `await JazminBrowser.exportBlob(reader, 'csv' \| 'json' \| 'xml', options)` | The export as a `Blob` to save, written in parts (1.5.0) |
+| `await JazminBrowser.shapeSchema(reader, shape)` | The JSON Schema of a shape's output; throws where the shape doesn't fit (1.5.0) |
+| `await reader.shapes()` | The export shapes saved in the file that this key can use; pass one's name as `shape` (1.5.0) |
+| `JazminBrowser.from(reader)` | A LINQ-style query with arrow functions, awaited: `await JazminBrowser.from(reader).where((t) => t.city === 'Durban').toArray()` ([Reading and Querying](Reading-and-Querying#queries-with-arrow-functions-150); 1.5.0) |
 | `reader.files`, `reader.metadata`, `reader.access`, `reader.tables`, `reader.submissionKey` | As in the library |
 
-**Long reads (next release):** `onProgress({ done, total, matches })` is called after each chunk read (chunks done, chunks
+**Long reads (1.5.0):** `onProgress({ done, total, matches })` is called after each chunk read (chunks done, chunks
 to read, matches so far); aborting the `AbortSignal` stops the read between chunks, rejecting with an `AbortError`.
 
 ## Opening a file by URL

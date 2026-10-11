@@ -367,7 +367,7 @@ your export.
 - **Stream to disk** with `exportFile(reader, 'json' | 'xml', path, { shape })` (.NET `WriteJson` / `WriteXml`) instead
   of building a string.
 
-## Save shapes in the file (next release)
+## Save shapes in the file (1.5.0)
 
 A file can carry its own export shapes, each under a name. Whoever opens it can export "Monthly totals" without writing
 the shape again: the [viewer](Viewer-and-Browser) lists them under Export ▾, the [command-line tool](Command-Line-Tool)
