@@ -141,10 +141,41 @@ gives); limits sizes (10 MB per file, 50 MB per batch by default); stores each f
 `attachments/<key id>/<sha256>.<ext>`, visible only to keys that see the record's partition; and rewrites the record's
 `attachments` to `[{ path, name, type, size }]`, so a reader opens a file with `readFile(path)`.
 
+## Filing with the library (next release, not yet released)
+
+`fileSubmission()` (.NET `JazminFile.FileSubmission`) applies every rule above in one call: one read of the shared
+file and one append. Merged to `main`; it ships in the next release of both packages.
+
+```js
+// not run: in the next release
+import { JazminSubmissionRejectedError, fileSubmission } from '@smithsoft-studios/jazmin';
+
+try {
+  const result = fileSubmission('shared.jzm', upload, { key: owner, keyId, receivedAt: Date.now() });
+  // { sender, filed, updated, duplicates, files, ignoredColumns }
+} catch (error) {
+  if (error instanceof JazminSubmissionRejectedError) { /* tell the sender error.message; keep the upload aside */ }
+  else throw error; // the shared file busy, a full disk: try again later
+}
+fileSubmission('shared.jzm', upload, { key: owner, keyId, dryRun: true }); // what would be filed, writing nothing
+```
+
+```csharp
+// fragment: in the next release
+try
+{
+    var result = JazminFile.FileSubmission("shared.jzm", upload, new JazminFileSubmissionOptions { Key = owner, KeyId = keyId, ReceivedAt = DateTimeOffset.UtcNow });
+}
+catch (JazminSubmissionRejectedException rejected) { /* tell the sender rejected.Message */ }
+```
+
+Options: `idColumn` (`id`), `onDuplicate` (`replace`, or `skip` to keep the filed version), `filesColumn`
+(`attachments`), `fileTypes` (PDF, JPEG, PNG, WebP), `maxFileBytes` (10 MB), `maxBatchFileBytes` (50 MB), `dryRun`.
+
 ## A ready-made filing service
 
 [`js/examples/filing-service`](https://github.com/SmithSoft-Studios/JAZMIN/tree/main/js/examples/filing-service) in the
-repository applies all of these rules:
+repository applies all of these rules (from the next release, by calling `fileSubmission()`):
 
 - `fileBatch(sharedPath, ownerKey, { keyId, batch })` files one upload and returns
   `{ filed, updated, duplicates, files, ignoredColumns }`, or throws `RejectedBatch` with a reason to show the user.
