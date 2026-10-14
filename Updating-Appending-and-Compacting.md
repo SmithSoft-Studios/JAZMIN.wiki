@@ -201,8 +201,9 @@ JazminFile.Update("orders.jzm", new JazminUpdate
 - **A new sort order** is applied within a memory budget: up to `sortRunRows` rows (10,000, 25,000 or 100,000, by
   `priority`) at a time, more through temporary files locked with a key made for them and deleted afterwards. Rows
   with equal sort values keep their order.
-- **Cost on 1,000,000 rows:** an index added or removed costs about a plain rewrite (1.4–2.4 s); a new sort order about
-  three times that (5.6 s in JavaScript, 5.8 s in .NET), because every row is read and written twice.
+- **Cost on 1,000,000 rows:** an index added or removed costs about a plain rewrite (1.4–2.5 s, against 1.7–2.2 s); a
+  new sort order about three times that (5.4–6.1 s in JavaScript, 6.6–6.9 s in .NET), because every row is read and
+  written twice. Three runs each, Node 24 and .NET 10 on a 12th-gen Intel i7.
 
 ## Is compacting worth it? `storage()` (next release)
 
