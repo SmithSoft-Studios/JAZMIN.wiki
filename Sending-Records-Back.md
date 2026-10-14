@@ -141,13 +141,13 @@ gives); limits sizes (10 MB per file, 50 MB per batch by default); stores each f
 `attachments/<key id>/<sha256>.<ext>`, visible only to keys that see the record's partition; and rewrites the record's
 `attachments` to `[{ path, name, type, size }]`, so a reader opens a file with `readFile(path)`.
 
-## Filing with the library (next release, not yet released)
+## Filing with the library (1.6.0)
 
 `fileSubmission()` (.NET `JazminFile.FileSubmission`) applies every rule above in one call: one read of the shared
-file and one append. Merged to `main`; it ships in the next release of both packages.
+file and one append. It ships in 1.6.0 of both packages.
 
 ```js
-// not run: in the next release
+// not run: inside your filing service, which gives upload, owner and keyId
 import { JazminSubmissionRejectedError, fileSubmission } from '@smithsoft-studios/jazmin';
 
 try {
@@ -161,7 +161,7 @@ fileSubmission('shared.jzm', upload, { key: owner, keyId, dryRun: true }); // wh
 ```
 
 ```csharp
-// fragment: in the next release
+// fragment
 try
 {
     var result = JazminFile.FileSubmission("shared.jzm", upload, new JazminFileSubmissionOptions { Key = owner, KeyId = keyId, ReceivedAt = DateTimeOffset.UtcNow });
@@ -175,7 +175,7 @@ Options: `idColumn` (`id`), `onDuplicate` (`replace`, or `skip` to keep the file
 ## A ready-made filing service
 
 [`js/examples/filing-service`](https://github.com/SmithSoft-Studios/JAZMIN/tree/main/js/examples/filing-service) in the
-repository applies all of these rules (from the next release, by calling `fileSubmission()`):
+repository applies all of these rules (from 1.6.0, by calling `fileSubmission()`):
 
 - `fileBatch(sharedPath, ownerKey, { keyId, batch })` files one upload and returns
   `{ filed, updated, duplicates, files, ignoredColumns }`, or throws `RejectedBatch` with a reason to show the user.

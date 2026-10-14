@@ -131,13 +131,13 @@ C2 Test Ltd: 20000
 - **.NET LINQ** works on each table through `AsQueryable<T>()`, in lambda or query syntax. See
   [Across tables](DotNet-Serializer-and-LINQ#across-tables-lambda-and-query-syntax).
 
-## Documents that read several tables (next release)
+## Documents that read several tables (1.6.0)
 
 A file's [document](Embedded-Files-and-Documents) reads every table. `jazmin.columns`, `rowCount` and `rows()` describe
 its own table (`jazmin.table`); `query` and `count` read any table by name:
 
 ```js
-// not run: a page inside a file, in the next release
+// not run: a page inside a file
 jazmin.tables;  // [{ name: 'clients', columns, rowCount }, { name: 'transactions', columns, rowCount }]
 const lines = await jazmin.query({ clientId: 'C00042' }, { table: 'transactions', orderBy: 'date' });
 const unpaid = await jazmin.count({ paid: false }, { table: 'transactions' });
@@ -205,12 +205,11 @@ update('statements.jzm', { key, table: 'clients', upsert: [changedClient], keyCo
 - **A full rewrite** (`update`, `compact`, granting or revoking) copies the other tables into the new version, because
   every new version gets fresh secrets.
 
-## Adding, removing and renaming tables (next release)
+## Adding, removing and renaming tables (1.6.0)
 
 `update()` and `compact()` change a file's tables in one rewrite that keeps everything else:
 
 ```js
-// not run: in the next release
 update('statements.jzm', { key,
   addTables: [{ name: 'payments', columns: paymentColumns, sortedBy: ['clientId', 'date'], partitionBy: 'clientId', rows: payments }],
   removeTables: ['old'],
@@ -219,7 +218,7 @@ update('statements.jzm', { key,
 ```
 
 ```csharp
-// fragment: in the next release
+// fragment
 JazminFile.Update("statements.jzm", new JazminUpdate
 {
     Key = owner,
@@ -237,13 +236,12 @@ JazminFile.Update("statements.jzm", new JazminUpdate
   too; the error names them.
 - **A file's single unnamed table** is named first: `renameTables: { '': 'clients' }`.
 
-## Links between tables (next release)
+## Links between tables (1.6.0)
 
 Say once how the tables refer to each other. The file keeps the links in its metadata (`jazmin.links`: names, tables
 and columns, never values), and `checkLinks()` checks them against the rows:
 
 ```js
-// not run: in the next release
 write('statements.jzm', { clients, transactions }, { tables, links: [
   { name: 'client', from: { table: 'transactions', columns: ['clientId'] }, to: { table: 'clients', columns: ['clientId'] } },
 ] });
@@ -253,7 +251,7 @@ r.checkLinks();
 ```
 
 ```csharp
-// fragment: in the next release
+// fragment
 var options = new JazminWriteOptions { Tables = tables, Links = [new JazminLink("client",
     new JazminLinkSide("transactions", ["clientId"]), new JazminLinkSide("clients", ["clientId"]))] };
 var checks = reader.CheckLinks();   // Rows, Empty, Missing, Examples, DuplicateTargets, Method
@@ -266,14 +264,13 @@ var checks = reader.CheckLinks();   // Rows, Empty, Missing, Examples, Duplicate
 - **Fast:** tables sorted by the link columns are walked side by side, holding almost nothing. 1,000,000 rows check in
   about 0.1 to 0.3 s (`npm run bench:links`).
 
-## Changing several tables at once (next release)
+## Changing several tables at once (1.6.0)
 
 One `update()` can change rows in several tables. The usual options change the main table (`table`); `tables` gives
 the others theirs. `set` with `where` gives the rows a filter matches new column values. Together they re-key across
 tables, for example a client's number changed everywhere it is used:
 
 ```js
-// not run: in the next release
 const result = update('statements.jzm', { key,
   table: 'clients', set: { clientId: 'C0999' }, where: { clientId: 'C0123' },
   tables: { transactions: { set: { clientId: 'C0999' }, where: { clientId: 'C0123' } } },
@@ -282,7 +279,7 @@ const result = update('statements.jzm', { key,
 ```
 
 ```csharp
-// fragment: in the next release
+// fragment
 var change = new JazminTableChanges { Set = new Dictionary<string, object?> { ["clientId"] = "C0999" }, Where = JazminFilter.Eq("clientId", "C0123") };
 JazminFile.Update("statements.jzm", new JazminUpdate
 {

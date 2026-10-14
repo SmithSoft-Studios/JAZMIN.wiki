@@ -171,7 +171,7 @@ from the package's `allowedOrigins`), no browser storage, and no sight of the ke
 | `mode`, `filter` *(1.4)* | `'view'`, or `'print'` when rendered as a PDF or image; the rows a PDF was limited to |
 | `actions`, `setActions(changes)`, `savePdf(settings)` *(1.4)* | What the viewer offers for this page; turn it off or back on; save as PDF ([below](#print-ready-documents-and-file-actions)) |
 | `edit`, `await saveChanges({ update, add, delete })` *(1.4)* | What the document may change; save changes ([below](#documents-that-change-their-data)) |
-| `table`, `tables`, the `table` option of `query` and `count` *(next release)* | The document's own table; every table of the file (`{ name, columns, rowCount }`); read any of them by name ([Several Tables](Several-Tables)) |
+| `table`, `tables`, the `table` option of `query` and `count` *(1.6.0)* | The document's own table; every table of the file (`{ name, columns, rowCount }`); read any of them by name ([Several Tables](Several-Tables)) |
 
 - **Queries run in the viewer,** which holds the reader and the key; only the requested rows cross into the sandbox.
 - **Use relative paths** (`img/logo.svg`, `about.html`), plain scripts rather than modules, and `window.jazmin` rather

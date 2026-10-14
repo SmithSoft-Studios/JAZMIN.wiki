@@ -5,7 +5,8 @@ files. The **file format** has its own version: every 1.x release writes **forma
 
 | Release | Date | Format | Highlights |
 |---|---|---|---|
-| **1.5.0** | 2026-10-11 | 1.0 | Export shapes saved in the file, each key seeing only those it can use; JavaScript queries with arrow functions (`from()`) that the indexes answer; exports and shapes in the browser and the viewer; the viewer opens files from disk and shows a filter's first rows at once; a demo gallery and a Blazor sample |
+| **1.6.0** | 2026-10-14 | 1.0 | Change a file you have in one rewrite: add, rename and remove tables, change indexes and the sort order, re-key across tables (`set` + `where`); links between tables kept in the file and checked; `reader.storage()`; documents read several tables; `fileSubmission()`; `readerFeatures`; .NET LINQ `array.Contains` on .NET 10 |
+| 1.5.0 | 2026-10-11 | 1.0 | Export shapes saved in the file, each key seeing only those it can use; JavaScript queries with arrow functions (`from()`) that the indexes answer; exports and shapes in the browser and the viewer; the viewer opens files from disk and shows a filter's first rows at once; a demo gallery and a Blazor sample |
 | 1.4.0 | 2026-10-09 | 1.0 + reader feature `nested-columns` | Nested columns (opt-in): lists and objects stored as columns of their fields, filtered with `any`, `all` and `match`; print-ready and editable documents, with change files; text search twice as fast with a third of the memory; lookups as fast as SQLite once warm; Node writes indexed files with half the memory; .NET LINQ compiled once per query shape |
 | 1.3.0 | 2026-10-08 | 1.0 | Export shapes across tables (`$from`, `$on`, `$one`); filtered queries decode returned columns only for matching rows; fast long `in` lists; .NET LINQ reads only the columns a query uses, sub-queries once, and JSON columns straight into your types; Node shapes 2–2.6× faster |
 | 1.2.0 | 2026-10-08 | 1.0 | Memory-or-speed `priority`; `rotateKey` and `rotateOwnerKey`; .NET `AsQueryable<T>()`; serving embedded files and rendering PDFs; `Jazmin.AspNetCore`; opt-in compact indexes; streaming CSV and XML import; .NET JSON streams and tokens |
@@ -17,19 +18,19 @@ uses a pre-release JAZMIN draft format"*: write them again from their source dat
 
 ## Can this version read that file?
 
-| File written by | Read by 1.0.x | Read by 1.1.x | Read by 1.2.x | Read by 1.3.x | Read by 1.4.x | Read by 1.5.x |
-|---|---|---|---|---|---|---|
-| 1.0.x | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
-| 1.1.x | ✔ (owner-only extras skipped) | ✔ | ✔ | ✔ | ✔ | ✔ |
-| 1.2.x to 1.5.x, default options | ✔ | ✔ (reads and appends) | ✔ | ✔ | ✔ | ✔ |
-| 1.2.x to 1.5.x with `compactIndexes: true` | ✘ refused, naming `index-deltas` | ✘ refused, naming `index-deltas` | ✔ | ✔ | ✔ | ✔ |
-| 1.4.x and 1.5.x with nested columns | ✘ refused ("unknown type") | ✘ refused ("unknown type") | ✘ refused ("unknown type") | ✘ refused ("unknown type") | ✔ | ✔ |
-| 1.5.x with saved shapes | ✔ (no shapes) | ✔ (no shapes) | ✔ (no shapes) | ✔ (no shapes) | ✔ (no shapes) | ✔ |
+| File written by | Read by 1.0.x | Read by 1.1.x | Read by 1.2.x | Read by 1.3.x | Read by 1.4.x | Read by 1.5.x | Read by 1.6.x |
+|---|---|---|---|---|---|---|---|
+| 1.0.x | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
+| 1.1.x | ✔ (owner-only extras skipped) | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
+| 1.2.x to 1.5.x, default options | ✔ | ✔ (reads and appends) | ✔ | ✔ | ✔ | ✔ | ✔ |
+| 1.2.x to 1.5.x with `compactIndexes: true` | ✘ refused, naming `index-deltas` | ✘ refused, naming `index-deltas` | ✔ | ✔ | ✔ | ✔ | ✔ |
+| 1.4.x and 1.5.x with nested columns | ✘ refused ("unknown type") | ✘ refused ("unknown type") | ✘ refused ("unknown type") | ✘ refused ("unknown type") | ✔ | ✔ | ✔ |
+| 1.5.x with saved shapes | ✔ (no shapes) | ✔ (no shapes) | ✔ (no shapes) | ✔ (no shapes) | ✔ (no shapes) | ✔ | ✔ |
 
 1.3.0 adds nothing to the format: 1.2.0 reads the files it writes, and it reads 1.2.0's (tested with the published
 packages).
 
-**Which versions read a file:** from the next release, `reader.readerFeatures` (.NET `reader.ReaderFeatures`) lists the
+**Which versions read a file:** from 1.6.0, `reader.readerFeatures` (.NET `reader.ReaderFeatures`) lists the
 reader features a file needs, such as `index-deltas` or `nested-columns`, and `jazmin inspect` prints them. An empty
 list means every 1.x release reads it.
 
@@ -43,6 +44,11 @@ or compact it: rewrite such files with 1.4.
 which 1.0 to 1.4 skip: the published npm 1.4.0 reads all 46 interop fixtures exactly as 1.5.0 does, with every key,
 including the files with saved shapes written by both libraries (which NuGet 1.4.0 reads too). 1.4 and older leave the
 shapes out when they append to, update or compact such a file: rewrite it with 1.5, or add the shapes again.
+
+1.6.0 adds nothing a reader must understand. Links between tables are names in the file's metadata (`jazmin.links`),
+which 1.0 to 1.5 read as ordinary metadata: every published npm release from 1.0.0 to 1.5.0 reads a 1.6 file with
+links, added, renamed and re-keyed tables and a new sort order exactly as 1.6.0 does (NuGet 1.5.0 too), and keeps the
+links when it appends, updates or compacts. The published npm 1.5.0 reads all 46 interop fixtures exactly as 1.6.0.
 
 - **Optional additions** go into the file as new catalog fields that older readers ignore, so files stay readable
   backwards.
@@ -103,16 +109,16 @@ shapes out when they append to, update or compact such a file: rewrite it with 1
 | Viewer: opened from disk, in your page's iframe, or passed a file by your page (`jazmin:open`, `jazmin:filter`) | 1.5 |
 | Files as scripts for pages opened from disk: `portableScript`, `jazmin script`, `JazminBrowser.openScript` / `scriptBytes` | 1.5 |
 | A Blazor WebAssembly sample: the .NET library and LINQ in the browser (unencrypted files) | 1.5 |
-| [`fileSubmission()`](Sending-Records-Back#filing-with-the-library-next-release-not-yet-released): the filing rules as library API, with a dry run (.NET `JazminFile.FileSubmission`) | next release |
-| [Documents read every table](Several-Tables#documents-that-read-several-tables-next-release): `jazmin.tables`, the `table` option; `renderPdf` `tableFilters` | next release |
-| [`reader.storage()`](Updating-Appending-and-Compacting#is-compacting-worth-it-storage-next-release): is compacting worth it (.NET `reader.Storage()`) | next release |
-| `reader.readerFeatures`: the reader features a file needs, so a tool can say which versions read it; `jazmin inspect` shows them | next release |
-| The owner's grant list gives each key's extra file groups (`grants[i].files`, .NET `JazminGrantInfo.Files`) | next release |
-| Shared files with many chunks: a full read uses about a third less memory (JavaScript) | next release |
-| [Change an existing file's indexes and sort order](Updating-Appending-and-Compacting#changing-indexes-and-the-sort-order-next-release): `update({ indexes, sortedBy })`, .NET `JazminUpdate.Indexes` / `SortedBy` | next release |
-| [Add, remove and rename tables](Several-Tables#adding-removing-and-renaming-tables-next-release) in an existing file: `addTables`, `removeTables`, `renameTables` | next release |
-| [Links between tables](Several-Tables#links-between-tables-next-release), kept in the file and checked: `links`, `reader.checkLinks()` (.NET `Links`, `CheckLinks()`) | next release |
-| [Change several tables in one rewrite](Several-Tables#changing-several-tables-at-once-next-release), and `set` + `where`: re-key across tables | next release |
+| [`fileSubmission()`](Sending-Records-Back#filing-with-the-library-160): the filing rules as library API, with a dry run (.NET `JazminFile.FileSubmission`) | 1.6 |
+| [Documents read every table](Several-Tables#documents-that-read-several-tables-160): `jazmin.tables`, the `table` option; `renderPdf` `tableFilters` | 1.6 |
+| [`reader.storage()`](Updating-Appending-and-Compacting#is-compacting-worth-it-storage-160): is compacting worth it (.NET `reader.Storage()`) | 1.6 |
+| `reader.readerFeatures`: the reader features a file needs, so a tool can say which versions read it; `jazmin inspect` shows them | 1.6 |
+| The owner's grant list gives each key's extra file groups (`grants[i].files`, .NET `JazminGrantInfo.Files`) | 1.6 |
+| Shared files with many chunks: a full read uses about a third less memory (JavaScript) | 1.6 |
+| [Change an existing file's indexes and sort order](Updating-Appending-and-Compacting#changing-indexes-and-the-sort-order-160): `update({ indexes, sortedBy })`, .NET `JazminUpdate.Indexes` / `SortedBy` | 1.6 |
+| [Add, remove and rename tables](Several-Tables#adding-removing-and-renaming-tables-160) in an existing file: `addTables`, `removeTables`, `renameTables` | 1.6 |
+| [Links between tables](Several-Tables#links-between-tables-160), kept in the file and checked: `links`, `reader.checkLinks()` (.NET `Links`, `CheckLinks()`) | 1.6 |
+| [Change several tables in one rewrite](Several-Tables#changing-several-tables-at-once-160), and `set` + `where`: re-key across tables | 1.6 |
 
 ## Behaviour changes to know about
 
@@ -160,8 +166,8 @@ shapes out when they append to, update or compact such a file: rewrite it with 1
 
 ## Supported versions
 
-Security fixes go into the latest minor release: currently **1.5.x**. 1.4.x, 1.3.x, 1.2.x, 1.1.x and 1.0.x users
-should upgrade to 1.5: the same file format, and no breaking changes. See [Security Model](Security-Model) for how to report a problem.
+Security fixes go into the latest minor release: currently **1.6.x**. 1.5.x, 1.4.x, 1.3.x, 1.2.x, 1.1.x and 1.0.x
+users should upgrade to 1.6: the same file format, and no breaking changes. See [Security Model](Security-Model) for how to report a problem.
 
 The full history is in the repository's
 [CHANGELOG](https://github.com/SmithSoft-Studios/JAZMIN/blob/main/CHANGELOG.md).

@@ -23,8 +23,8 @@ Use `update()` for occasional changes, and `append()` for frequent ones, with a 
 | Add rows | `insert: [rows]` | `Insert = [rows]` |
 | Replace rows with the same key, or add them | `upsert: [rows], keyColumns: ['id']` | `Upsert = [rows], KeyColumns = ["id"]` |
 | Remove rows | `delete: { status: 'void' }` (any filter) | `Delete = JazminFilter.Eq("status", "void")` |
-| Change columns on the rows a filter matches (next release, update only) | `set: { status: 'paid' }, where: { id: 7 }` | `Set = ..., Where = JazminFilter.Eq("id", 7)` |
-| Change several tables in one rewrite (next release, update only) | `tables: { transactions: { ... } }` ([Several Tables](Several-Tables#changing-several-tables-at-once-next-release)) | `Tables = ...` (`JazminTableChanges`) |
+| Change columns on the rows a filter matches (1.6.0, update only) | `set: { status: 'paid' }, where: { id: 7 }` | `Set = ..., Where = JazminFilter.Eq("id", 7)` |
+| Change several tables in one rewrite (1.6.0, update only) | `tables: { transactions: { ... } }` ([Several Tables](Several-Tables#changing-several-tables-at-once-160)) | `Tables = ...` (`JazminTableChanges`) |
 | Change metadata (merged in) | `metadata: { ... }` | `Metadata = new JsonObject { ... }` |
 | Add or remove embedded files | `addFiles`, `removeFiles` | `AddFiles`, `RemoveFiles` |
 | Grants (access-controlled files) | `grant`, `revoke` (update only) | `Grant`, `Revoke` (update only) |
@@ -174,19 +174,18 @@ their space until `compact()`.
 **Pick an `autoCompact` threshold** that suits how often you append and delete: `{ appends: 100 }` keeps both in check
 for most uses, and `{ deletedRatio: 0.25 }` compacts when a quarter of the rows are dead.
 
-## Changing indexes and the sort order (next release)
+## Changing indexes and the sort order (1.6.0)
 
 `update()` and `compact()` change an existing file's indexes and sort order in one rewrite that keeps everything else:
 rows, keys and grants, embedded files, saved shapes, the document and metadata.
 
 ```js
-// not run: in the next release
 update('orders.jzm', { key, indexes: { customer: ['sorted', 'trigram'], note: 'trigram', city: [] } }); // columns not named keep theirs
 update('orders.jzm', { key, sortedBy: ['customer', 'date'] });                                        // null for no order
 ```
 
 ```csharp
-// fragment: in the next release
+// fragment
 JazminFile.Update("orders.jzm", new JazminUpdate
 {
     Key = key,
@@ -205,13 +204,12 @@ JazminFile.Update("orders.jzm", new JazminUpdate
   new sort order about three times that (5.4–6.1 s in JavaScript, 6.6–6.9 s in .NET), because every row is read and
   written twice. Three runs each, Node 24 and .NET 10 on a 12th-gen Intel i7.
 
-## Is compacting worth it? `storage()` (next release)
+## Is compacting worth it? `storage()` (1.6.0)
 
 `reader.storage()` (.NET `reader.Storage()`) shows how a file's bytes are used: what compacting would give back, and
 why. It reads only the file's directories, never its rows; a shared file needs its owner key.
 
 ```js
-// not run: in the next release
 const r = open('statements.jzm', { key: owner });
 const s = r.storage();
 r.close();
@@ -222,7 +220,7 @@ s.tables;        // per table: rows, deletedRows, chunks, rowsPerChunk, indexes 
 ```
 
 ```csharp
-// fragment: in the next release
+// fragment
 using var r = JazminReader.Open("statements.jzm", new JazminReadOptions { Key = owner });
 var s = r.Storage();   // FileBytes, UsedBytes, UnusedBytes, DeletedRows, DeletedBytes, AppendCount, Tables
 ```
