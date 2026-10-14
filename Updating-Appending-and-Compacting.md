@@ -23,6 +23,8 @@ Use `update()` for occasional changes, and `append()` for frequent ones, with a 
 | Add rows | `insert: [rows]` | `Insert = [rows]` |
 | Replace rows with the same key, or add them | `upsert: [rows], keyColumns: ['id']` | `Upsert = [rows], KeyColumns = ["id"]` |
 | Remove rows | `delete: { status: 'void' }` (any filter) | `Delete = JazminFilter.Eq("status", "void")` |
+| Change columns on the rows a filter matches (next release, update only) | `set: { status: 'paid' }, where: { id: 7 }` | `Set = ..., Where = JazminFilter.Eq("id", 7)` |
+| Change several tables in one rewrite (next release, update only) | `tables: { transactions: { ... } }` ([Several Tables](Several-Tables#changing-several-tables-at-once-next-release)) | `Tables = ...` (`JazminTableChanges`) |
 | Change metadata (merged in) | `metadata: { ... }` | `Metadata = new JsonObject { ... }` |
 | Add or remove embedded files | `addFiles`, `removeFiles` | `AddFiles`, `RemoveFiles` |
 | Grants (access-controlled files) | `grant`, `revoke` (update only) | `Grant`, `Revoke` (update only) |

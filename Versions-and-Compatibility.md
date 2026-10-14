@@ -110,6 +110,9 @@ shapes out when they append to, update or compact such a file: rewrite it with 1
 | The owner's grant list gives each key's extra file groups (`grants[i].files`, .NET `JazminGrantInfo.Files`) | next release |
 | Shared files with many chunks: a full read uses about a third less memory (JavaScript) | next release |
 | [Change an existing file's indexes and sort order](Updating-Appending-and-Compacting#changing-indexes-and-the-sort-order-next-release): `update({ indexes, sortedBy })`, .NET `JazminUpdate.Indexes` / `SortedBy` | next release |
+| [Add, remove and rename tables](Several-Tables#adding-removing-and-renaming-tables-next-release) in an existing file: `addTables`, `removeTables`, `renameTables` | next release |
+| [Links between tables](Several-Tables#links-between-tables-next-release), kept in the file and checked: `links`, `reader.checkLinks()` (.NET `Links`, `CheckLinks()`) | next release |
+| [Change several tables in one rewrite](Several-Tables#changing-several-tables-at-once-next-release), and `set` + `where`: re-key across tables | next release |
 
 ## Behaviour changes to know about
 

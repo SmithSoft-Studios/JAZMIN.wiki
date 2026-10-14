@@ -375,7 +375,8 @@ From a clone of [the repository](https://github.com/SmithSoft-Studios/JAZMIN):
 | Typical statement queries (bytes, rows, time) | `npm run bench:proposals` | |
 | Filing returned records | `npm run bench:filing` | |
 | `reader.storage()` (next release) | `npm run bench:storage` | |
-| Changing indexes and the sort order (next release) | `npm run bench:layout` | |
+| Changing indexes, the sort order and tables; `set` (next release) | `npm run bench:layout` | |
+| Checking links between tables (next release) | `npm run bench:links` | |
 
 Each measurement runs in its own process and reports time and peak memory. Run .NET benchmarks with `-c Release`;
 debug builds are several times slower.

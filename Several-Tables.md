@@ -205,6 +205,98 @@ update('statements.jzm', { key, table: 'clients', upsert: [changedClient], keyCo
 - **A full rewrite** (`update`, `compact`, granting or revoking) copies the other tables into the new version, because
   every new version gets fresh secrets.
 
+## Adding, removing and renaming tables (next release)
+
+`update()` and `compact()` change a file's tables in one rewrite that keeps everything else:
+
+```js
+// not run: in the next release
+update('statements.jzm', { key,
+  addTables: [{ name: 'payments', columns: paymentColumns, sortedBy: ['clientId', 'date'], partitionBy: 'clientId', rows: payments }],
+  removeTables: ['old'],
+  renameTables: { tx: 'transactions' },
+});
+```
+
+```csharp
+// fragment: in the next release
+JazminFile.Update("statements.jzm", new JazminUpdate
+{
+    Key = owner,
+    AddTables = [new JazminAddedTable(new JazminTable("payments", paymentColumns) { SortedBy = ["clientId", "date"], PartitionBy = "clientId" }, payments)],
+    RemoveTables = ["old"],
+    RenameTables = new Dictionary<string, string> { ["tx"] = "transactions" },
+});
+```
+
+- **An added table's rows** can be any iterable (an array, or a generator reading another file). They are read once and
+  never all held; with `sortedBy` they are put in that order within the memory budget.
+- **Shared files:** a table partitioned by the same column uses the same partition names, so a key granted client `C1`
+  sees `C1`'s rows in the new table with no change to its grant.
+- **Saved shapes, the document's edits and links** follow a rename. A table they read can't be removed until they go
+  too; the error names them.
+- **A file's single unnamed table** is named first: `renameTables: { '': 'clients' }`.
+
+## Links between tables (next release)
+
+Say once how the tables refer to each other. The file keeps the links in its metadata (`jazmin.links`: names, tables
+and columns, never values), and `checkLinks()` checks them against the rows:
+
+```js
+// not run: in the next release
+write('statements.jzm', { clients, transactions }, { tables, links: [
+  { name: 'client', from: { table: 'transactions', columns: ['clientId'] }, to: { table: 'clients', columns: ['clientId'] } },
+] });
+const r = open('statements.jzm', { key });
+r.checkLinks();
+// [{ name: 'client', rows: 300000, empty: 0, missing: 2, examples: [['C0999'], ['C1203']], duplicateTargets: 0, method: 'merge' }]
+```
+
+```csharp
+// fragment: in the next release
+var options = new JazminWriteOptions { Tables = tables, Links = [new JazminLink("client",
+    new JazminLinkSide("transactions", ["clientId"]), new JazminLinkSide("clients", ["clientId"]))] };
+var checks = reader.CheckLinks();   // Rows, Empty, Missing, Examples, DuplicateTargets, Method
+```
+
+- **Checked when written:** the tables and columns exist and their types are equal. Older readers ignore the links:
+  no format change.
+- **`missing`** counts rows whose link finds nothing, **`empty`** rows with no value, **`duplicateTargets`** target
+  values that repeat. A key sees only its own rows, so a shared file is checked as that key sees it.
+- **Fast:** tables sorted by the link columns are walked side by side, holding almost nothing. 1,000,000 rows check in
+  about 0.1 to 0.3 s (`npm run bench:links`).
+
+## Changing several tables at once (next release)
+
+One `update()` can change rows in several tables. The usual options change the main table (`table`); `tables` gives
+the others theirs. `set` with `where` gives the rows a filter matches new column values. Together they re-key across
+tables, for example a client's number changed everywhere it is used:
+
+```js
+// not run: in the next release
+const result = update('statements.jzm', { key,
+  table: 'clients', set: { clientId: 'C0999' }, where: { clientId: 'C0123' },
+  tables: { transactions: { set: { clientId: 'C0999' }, where: { clientId: 'C0123' } } },
+});
+// result.tables.transactions.updated === 20
+```
+
+```csharp
+// fragment: in the next release
+var change = new JazminTableChanges { Set = new Dictionary<string, object?> { ["clientId"] = "C0999" }, Where = JazminFilter.Eq("clientId", "C0123") };
+JazminFile.Update("statements.jzm", new JazminUpdate
+{
+    Key = key, Tables = new Dictionary<string, JazminTableChanges> { ["clients"] = change, ["transactions"] = change },
+});
+```
+
+- **Each table** takes `insert`, `upsert` with `keyColumns`, `delete`, `set` with `where`, `indexes` and `sortedBy`.
+  Tables not named are copied as they are.
+- **Sorted tables stay sorted.** When a few rows' sort column is set, they are found by the indexes and merged into
+  place: a re-key of 20 rows in a 1,000,000-row table costs about a plain rewrite. Many rows are re-sorted within the
+  memory budget.
+- **Shared files:** the partition column can't be set, since the rows would leave the partitions keys are granted.
+
 ## Is it worth it?
 
 Measured on 20,000 clients with 11 detail columns and 300,000 transactions (15 per client), Node.js, with clients in
