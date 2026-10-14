@@ -131,7 +131,12 @@ grant's token at once, for services that store tokens rather than the owner key.
 
 The repository's [`dotnet/samples/Jazmin.KeyService`](https://github.com/SmithSoft-Studios/JAZMIN/tree/main/dotnet/samples/Jazmin.KeyService)
 is a complete key service with **2FA** (TOTP authenticator codes): enrolment by QR code, each code accepted once, and a
-lockout after repeated wrong codes.
+lockout after repeated wrong codes. It can run **without the owner key**: give it a tokens file listed with
+`listUnlockTokens` on a trusted machine (`Jazmin__TokensFile`), so breaking into it opens nothing.
+
+To try it in a browser, build the from-disk sample (`node js/examples/from-disk/make.mjs`) and open
+`two-factor.html`: set up an authenticator app by QR code, see the access key alone refused, then open the file with a
+code. The service checks the code and gives the token in about 15 ms; the file then opens in about 14 ms.
 
 ## How a clock set back is caught (offline keys)
 
