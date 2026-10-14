@@ -109,6 +109,7 @@ shapes out when they append to, update or compact such a file: rewrite it with 1
 | `reader.readerFeatures`: the reader features a file needs, so a tool can say which versions read it; `jazmin inspect` shows them | next release |
 | The owner's grant list gives each key's extra file groups (`grants[i].files`, .NET `JazminGrantInfo.Files`) | next release |
 | Shared files with many chunks: a full read uses about a third less memory (JavaScript) | next release |
+| [Change an existing file's indexes and sort order](Updating-Appending-and-Compacting#changing-indexes-and-the-sort-order-next-release): `update({ indexes, sortedBy })`, .NET `JazminUpdate.Indexes` / `SortedBy` | next release |
 
 ## Behaviour changes to know about
 

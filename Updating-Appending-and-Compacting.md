@@ -172,6 +172,36 @@ their space until `compact()`.
 **Pick an `autoCompact` threshold** that suits how often you append and delete: `{ appends: 100 }` keeps both in check
 for most uses, and `{ deletedRatio: 0.25 }` compacts when a quarter of the rows are dead.
 
+## Changing indexes and the sort order (next release)
+
+`update()` and `compact()` change an existing file's indexes and sort order in one rewrite that keeps everything else:
+rows, keys and grants, embedded files, saved shapes, the document and metadata.
+
+```js
+// not run: in the next release
+update('orders.jzm', { key, indexes: { customer: ['sorted', 'trigram'], note: 'trigram', city: [] } }); // columns not named keep theirs
+update('orders.jzm', { key, sortedBy: ['customer', 'date'] });                                        // null for no order
+```
+
+```csharp
+// fragment: in the next release
+JazminFile.Update("orders.jzm", new JazminUpdate
+{
+    Key = key,
+    Indexes = new Dictionary<string, IReadOnlyList<JazminIndexKind>> { ["customer"] = [JazminIndexKind.Sorted, JazminIndexKind.Trigram], ["city"] = [] },
+    SortedBy = ["customer", "date"],   // [] for none
+});
+```
+
+- **Sorted** indexes find values, lists and ranges; **trigram** (text search) indexes find text a value contains, in
+  text columns. The first sort column needs no sorted index: the order finds its values. A column the file stops being
+  sorted by gets a sorted index, so lookups on it stay fast.
+- **A new sort order** is applied within a memory budget: up to `sortRunRows` rows (10,000, 25,000 or 100,000, by
+  `priority`) at a time, more through temporary files locked with a key made for them and deleted afterwards. Rows
+  with equal sort values keep their order.
+- **Cost on 1,000,000 rows:** an index added or removed costs about a plain rewrite (1.4–2.4 s); a new sort order about
+  three times that (5.6 s in JavaScript, 5.8 s in .NET), because every row is read and written twice.
+
 ## Is compacting worth it? `storage()` (next release)
 
 `reader.storage()` (.NET `reader.Storage()`) shows how a file's bytes are used: what compacting would give back, and
