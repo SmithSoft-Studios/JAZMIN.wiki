@@ -291,7 +291,8 @@ JazminFile.Update("statements.jzm", new JazminUpdate
 ```
 
 - **Each table** takes `insert`, `upsert` with `keyColumns`, `delete`, `set` with `where`, `indexes` and `sortedBy`.
-  Tables not named are copied as they are.
+  Tables not named are copied as they are. `tables` names a table as the file has it now, even while `renameTables` renames it;
+  the result uses the names afterwards. Each `set` value is checked against its column before the file is read.
 - **Sorted tables stay sorted.** When a few rows' sort column is set, they are found by the indexes and merged into
   place: a re-key of 20 rows in a 1,000,000-row table took 2.1–2.2 s (a plain rewrite: 1.7–1.8 s; through the full
   sort: 3.8–4.4 s). Many rows are re-sorted within the memory budget.
