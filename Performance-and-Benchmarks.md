@@ -194,6 +194,11 @@ objects: grouping 200,000 orders by region and summing amounts went from 1.1 s a
 - A year of syncs (50 people, 37,500 appends), compacted with `regroup`: 538 KB and 50 chunks instead of 7,241 KB and
   37,500; one person's 3,000 rows read 10 KB in 2 ms instead of 125 KB in 23 ms.
 - Filing a batch of returned records: 20–25 ms, whether 1 record or 50, and with 10,000 or 250,000 records in the file.
+- Next release: a full count of a shared file of 250,000 rows written as 250,000 chunks (every row a different
+  partition) uses 152 MB instead of 234 MB in JavaScript, and is 8% faster; other reads are unchanged (median of 7
+  rounds against the published 1.5.0).
+- Next release, `reader.storage()` (is compacting worth it?): 0.1 ms on a 1,000,000-row file, 3 ms after 200 appends,
+  31 ms in JavaScript and 14 ms in .NET for a shared file of 250,000 rows in 1,000 partitions.
 - Key rotation without decoding rows, 176 MB file: 0.7 s (Node, 138 MB; .NET, 45 MB), against 14–33 s for a rewrite.
 
 ## LINQ: `AsQueryable`
@@ -369,6 +374,7 @@ From a clone of [the repository](https://github.com/SmithSoft-Studios/JAZMIN):
 | Shared files | `node bench/access.js` | `... -- access` |
 | Typical statement queries (bytes, rows, time) | `npm run bench:proposals` | |
 | Filing returned records | `npm run bench:filing` | |
+| `reader.storage()` (next release) | `npm run bench:storage` | |
 
 Each measurement runs in its own process and reports time and peak memory. Run .NET benchmarks with `-c Release`;
 debug builds are several times slower.

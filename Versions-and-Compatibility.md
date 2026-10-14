@@ -29,6 +29,10 @@ uses a pre-release JAZMIN draft format"*: write them again from their source dat
 1.3.0 adds nothing to the format: 1.2.0 reads the files it writes, and it reads 1.2.0's (tested with the published
 packages).
 
+**Which versions read a file:** from the next release, `reader.readerFeatures` (.NET `reader.ReaderFeatures`) lists the
+reader features a file needs, such as `index-deltas` or `nested-columns`, and `jazmin inspect` prints them. An empty
+list means every 1.x release reads it.
+
 1.4.0 adds one reader feature, `nested-columns`, which only files with nested columns use. Every other file it writes is
 read by 1.3.0 with the same tables, rows and embedded files (tested with the published npm and NuGet 1.3.0 on every
 interop variant, written by both libraries and the browser writer). A file's new document settings (file `actions`,
@@ -99,6 +103,12 @@ shapes out when they append to, update or compact such a file: rewrite it with 1
 | Viewer: opened from disk, in your page's iframe, or passed a file by your page (`jazmin:open`, `jazmin:filter`) | 1.5 |
 | Files as scripts for pages opened from disk: `portableScript`, `jazmin script`, `JazminBrowser.openScript` / `scriptBytes` | 1.5 |
 | A Blazor WebAssembly sample: the .NET library and LINQ in the browser (unencrypted files) | 1.5 |
+| [`fileSubmission()`](Sending-Records-Back#filing-with-the-library-next-release-not-yet-released): the filing rules as library API, with a dry run (.NET `JazminFile.FileSubmission`) | next release |
+| [Documents read every table](Several-Tables#documents-that-read-several-tables-next-release): `jazmin.tables`, the `table` option; `renderPdf` `tableFilters` | next release |
+| [`reader.storage()`](Updating-Appending-and-Compacting#is-compacting-worth-it-storage-next-release): is compacting worth it (.NET `reader.Storage()`) | next release |
+| `reader.readerFeatures`: the reader features a file needs, so a tool can say which versions read it; `jazmin inspect` shows them | next release |
+| The owner's grant list gives each key's extra file groups (`grants[i].files`, .NET `JazminGrantInfo.Files`) | next release |
+| Shared files with many chunks: a full read uses about a third less memory (JavaScript) | next release |
 
 ## Behaviour changes to know about
 

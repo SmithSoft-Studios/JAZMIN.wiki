@@ -193,5 +193,8 @@ The owner keeps full speed, and each person's open reads only their own part. On
 - **The owner key leaked?** `rotateOwnerKey` gives the file a new owner key and every person a new access key with
   the same rights: see [Encryption and Keys](Encryption-and-Keys) and [Security Model](Security-Model).
 - **Several tables** in one file share partitions and grants: see [Several Tables](Several-Tables).
+- **Changing a grant in a tool** (next release): the owner's grant list also gives each key's extra file groups
+  (`grants[i].files`, .NET `JazminGrantInfo.Files`). A new grant for a key replaces the old one whole, so copy them
+  across to keep them.
 - **Access that ends:** see [Time-Limited Access](Time-Limited-Access). **Records sent back by key holders:** see
   [Sending Records Back](Sending-Records-Back).

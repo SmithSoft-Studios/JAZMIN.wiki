@@ -172,6 +172,35 @@ their space until `compact()`.
 **Pick an `autoCompact` threshold** that suits how often you append and delete: `{ appends: 100 }` keeps both in check
 for most uses, and `{ deletedRatio: 0.25 }` compacts when a quarter of the rows are dead.
 
+## Is compacting worth it? `storage()` (next release)
+
+`reader.storage()` (.NET `reader.Storage()`) shows how a file's bytes are used: what compacting would give back, and
+why. It reads only the file's directories, never its rows; a shared file needs its owner key.
+
+```js
+// not run: in the next release
+const r = open('statements.jzm', { key: owner });
+const s = r.storage();
+r.close();
+s.unusedBytes;   // bytes the current version no longer uses (headers appends replaced, files replaced or removed)
+s.deletedRows;   // rows deleted or replaced by appends, still stored; s.deletedBytes estimates their bytes
+s.appendCount;   // appends since the last full write
+s.tables;        // per table: rows, deletedRows, chunks, rowsPerChunk, indexes [{ column, kind, segments }]
+```
+
+```csharp
+// fragment: in the next release
+using var r = JazminReader.Open("statements.jzm", new JazminReadOptions { Key = owner });
+var s = r.Storage();   // FileBytes, UsedBytes, UnusedBytes, DeletedRows, DeletedBytes, AppendCount, Tables
+```
+
+- **A file written in full** has 0 unused bytes.
+- **Index segments:** one after a full write, and one more per append. A lookup reads every segment; `compact()`
+  merges them.
+- **Rows per chunk:** each append adds small chunks. In a shared file, `compact({ regroup: true })` merges them.
+- **Cost:** 0.1 ms on a 1,000,000-row file; 3 ms after 200 appends; 31 ms (JavaScript) or 14 ms (.NET) for a shared
+  file of 250,000 rows in 1,000 partitions.
+
 ## Access-controlled files
 
 - **New grants** can be added with `append`, and existing ones widened.
