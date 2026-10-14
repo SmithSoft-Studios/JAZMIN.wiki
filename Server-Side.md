@@ -137,6 +137,9 @@ await browser.close();
 
 - **One PDF per account from one file:** `renderPdf({ file, key, browser, filter: { account } })`. The document sees
   only those rows, and `jazmin.filter` tells it which.
+  - **Several tables** *(next release)*: the filter also limits every other table it fits (one with the columns it
+    names). A table it doesn't fit, such as exchange rates, is refused, so no other client's rows reach the PDF; give
+    it its own with `tableFilters: { rates: null }` (`null` reads it whole).
 - **Print mode:** the page sees `jazmin.mode === 'print'`, so it can show every row and hide its buttons.
 - **Page settings,** each over the ones before: A4 with backgrounds; `pdfDefaults` (your paper size for documents
   that set none); the package's `pdf`; the page's file's `actions.pdf`; what the page set with

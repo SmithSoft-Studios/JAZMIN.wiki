@@ -131,6 +131,21 @@ C2 Test Ltd: 20000
 - **.NET LINQ** works on each table through `AsQueryable<T>()`, in lambda or query syntax. See
   [Across tables](DotNet-Serializer-and-LINQ#across-tables-lambda-and-query-syntax).
 
+## Documents that read several tables (next release)
+
+A file's [document](Embedded-Files-and-Documents) reads every table. `jazmin.columns`, `rowCount` and `rows()` describe
+its own table (`jazmin.table`); `query` and `count` read any table by name:
+
+```js
+// not run: a page inside a file, in the next release
+jazmin.tables;  // [{ name: 'clients', columns, rowCount }, { name: 'transactions', columns, rowCount }]
+const lines = await jazmin.query({ clientId: 'C00042' }, { table: 'transactions', orderBy: 'date' });
+const unpaid = await jazmin.count({ paid: false }, { table: 'transactions' });
+```
+
+An access key sees only its own partitions in each table. In `renderPdf`, a `filter` limits every table it fits;
+other tables need `tableFilters` ([Server Side](Server-Side)).
+
 ## Access control across tables
 
 Partition names and column-group names are shared by every table of a file, so a key granted client `C1` sees
