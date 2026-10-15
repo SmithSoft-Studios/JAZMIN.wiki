@@ -5,6 +5,7 @@ files. The **file format** has its own version: every 1.x release writes **forma
 
 | Release | Date | Format | Highlights |
 |---|---|---|---|
+| **1.6.1** | 2026-10-15 | 1.0 | Fix: applying a change file to a shared file of several tables checks the sender against the table the document edits; sample key service without the owner key; two-factor demo |
 | **1.6.0** | 2026-10-14 | 1.0 | Change a file you have in one rewrite: add, rename and remove tables, change indexes and the sort order, re-key across tables (`set` + `where`); links between tables kept in the file and checked; `reader.storage()`; documents read several tables; `fileSubmission()`; `readerFeatures`; .NET LINQ `array.Contains` on .NET 10 |
 | 1.5.0 | 2026-10-11 | 1.0 | Export shapes saved in the file, each key seeing only those it can use; JavaScript queries with arrow functions (`from()`) that the indexes answer; exports and shapes in the browser and the viewer; the viewer opens files from disk and shows a filter's first rows at once; a demo gallery and a Blazor sample |
 | 1.4.0 | 2026-10-09 | 1.0 + reader feature `nested-columns` | Nested columns (opt-in): lists and objects stored as columns of their fields, filtered with `any`, `all` and `match`; print-ready and editable documents, with change files; text search twice as fast with a third of the memory; lookups as fast as SQLite once warm; Node writes indexed files with half the memory; .NET LINQ compiled once per query shape |
