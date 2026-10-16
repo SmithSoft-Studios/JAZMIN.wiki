@@ -222,6 +222,70 @@ package.online needs allowedOrigins: the https origins the document loads from
 - The demo gallery's Documents page has an online dashboard (`dashboard.jzm`) that shows its figures as a table when
   the charts can't load.
 
+## Document pages: several pages as tabs (1.7.0)
+
+A document can have several pages. `package.pages` lists them in order, and the web viewer shows each as a tab on the
+Document tab. Each page is a stored HTML page that reads the data itself (`jazmin.query`, `jazmin.count`), and each
+can have its own settings:
+
+- **`title`:** the tab's name.
+- **`table`:** the table its queries read when they name none (in a file of several tables).
+- **`online`:** over the package's. Offline, a page that needs the internet says so in its own tab, and the other tabs
+  still work.
+- **`pdf` and `actions`** (`print`, `pdf`, `image`): over its file's, so a print layout has Print and a list page
+  doesn't. The page's code can still turn an allowed button off and on (`jazmin.setActions`).
+
+`package.files` names the document's own files (scripts, styles, fonts: paths, or folders ending in `/`). Viewers
+keep them, and the pages, out of the Files tab; the pages load them as before.
+
+```js
+import { open, write } from '@smithsoft-studios/jazmin';
+
+write('bank.jzm', { clients: [{ id: 1, name: 'Thandi' }], payments: [{ id: 1, client: 1, amount: '250.00' }] }, {
+  tables: [
+    { name: 'clients', columns: [{ name: 'id', type: 'int' }, { name: 'name', type: 'string' }] },
+    { name: 'payments', columns: [{ name: 'id', type: 'int' }, { name: 'client', type: 'int' }, { name: 'amount', type: 'decimal' }] },
+  ],
+  files: [
+    { path: 'clients.html', content: '<h1>Clients</h1>' }, { path: 'payments.html', content: '<h1>Payments</h1>' },
+    { path: 'summary.html', content: '<canvas></canvas>' }, { path: 'app.js', content: '// shared by the pages' },
+    { path: 'terms.pdf', content: 'Terms' },
+  ],
+  package: {
+    pages: [
+      { path: 'clients.html', title: 'Clients', table: 'clients', actions: { print: false } },
+      { path: 'payments.html', title: 'Payments', table: 'payments' },
+      { path: 'summary.html', title: 'Summary', online: 'required' },
+    ],
+    files: ['app.js'],
+    allowedOrigins: ['https://cdn.jsdelivr.net'],
+  },
+});
+const { entry, pages, files } = open('bank.jzm').package;
+console.log(entry, pages.map((p) => p.title), files);
+
+try {
+  write('broken.jzm', [{ id: 1 }], { files: [{ path: 'a.html', content: 'a' }], package: { pages: [{ path: 'b.html', title: 'B' }] } });
+} catch (e) {
+  console.log(e.message);
+}
+```
+
+```text
+clients.html [ 'Clients', 'Payments', 'Summary' ] [ 'app.js' ]
+package.pages[0].path 'b.html' is not one of the stored files
+```
+
+- **`entry`** is the page that opens first, one of the pages (the first when you leave it out). Viewers of 1.0 to 1.6
+  show that page alone and list every file.
+- **Pages only some keys see:** the package settings are read by every key of a shared file, so the names in `pages`
+  and `files` are seen by every key. Mark such a page on its file instead, in its file groups' directories:
+  `{ path: 'board.html', content, groups: ['directors'], page: { title: 'Board pack', order: 1 } }`. Keys that see the
+  group get the tab after the package's pages; others see neither the tab nor the file. Readers give it as
+  `files[i].page`.
+- **.NET:** `JazminPackage.Pages` (`JazminPage`), `JazminPackage.Files`, `JazminFileInput.Page` and
+  `JazminEmbeddedFile.Page`, with the same checks and messages.
+
 ## Print-ready documents and file actions
 
 > **New in 1.4.** Versions 1.0 to 1.3 read files with these settings and ignore them,

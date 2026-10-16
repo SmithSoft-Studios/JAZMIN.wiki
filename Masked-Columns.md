@@ -286,3 +286,6 @@ unmasked column by `rows`. Each library reads and changes the other's masked fil
 - **Filters** can't name a masked column until it is unlocked; the shown column can be filtered at any time.
 - **A masked column isn't a secret from the owner,** and a key that unlocked it can read and copy its values. Use
   [column groups](Access-Control) for columns a key must never see.
+- **Try it:** the demo gallery (`js/examples/from-disk`, page `masked.html`) has 40 staff with a bank account, an ID
+  number, an email and directors' salaries masked. Unlock with the demo password, reveal values one at a time, and
+  export CSV and JSON masked and revealed side by side.

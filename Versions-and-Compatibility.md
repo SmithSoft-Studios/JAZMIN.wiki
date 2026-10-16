@@ -5,7 +5,7 @@ files. The **file format** has its own version: every 1.x release writes **forma
 
 | Release | Date | Format | Highlights |
 |---|---|---|---|
-| **1.7.0** | 2026-10-16 | 1.0 | Long reads and rewrites report progress and can be stopped; `estimate()` before a read; reading last first (`reverse: true`); sort orders that ignore case or compare numbers by value; large rewrites in bounded memory; a smaller browser script in parts; in shared files, stored files locked behind a password or a key service's 2FA, and masked columns the viewer reveals one value at a time; `list: false` and actions by file group; documents that need the internet (`package.online`) |
+| **1.7.0** | 2026-10-16 | 1.0 | Long reads and rewrites report progress and can be stopped; `estimate()` before a read; reading last first (`reverse: true`); sort orders that ignore case or compare numbers by value; large rewrites in bounded memory; a smaller browser script in parts; in shared files, stored files locked behind a password or a key service's 2FA, and masked columns the viewer reveals one value at a time; `list: false` and actions by file group; documents that need the internet (`package.online`); document pages, shown as tabs (`package.pages`) |
 | 1.6.2 | 2026-10-15 | 1.0 | Fix (JavaScript): a sorted index on a column with more than about 8 million distinct values in no particular order ("Map maximum size exceeded") |
 | 1.6.1 | 2026-10-15 | 1.0 | Fix: applying a change file to a shared file of several tables checks the sender against the table the document edits; sample key service without the owner key; two-factor demo |
 | 1.6.0 | 2026-10-14 | 1.0 | Change a file you have in one rewrite: add, rename and remove tables, change indexes and the sort order, re-key across tables (`set` + `where`); links between tables kept in the file and checked; `reader.storage()`; documents read several tables; `fileSubmission()`; `readerFeatures`; .NET LINQ `array.Contains` on .NET 10 |
@@ -157,6 +157,7 @@ Change such files with 1.7.
 | [Key services for locks](Time-Limited-Access#key-services-for-locked-files-and-masked-columns-170): `keyService`, `listFileUnlockTokens`, the viewer's Sign in at … | 1.7 |
 | [Masked columns](Masked-Columns): `mask`, `reader.masked`, `package.masks`, exports masked unless asked, `update({ masks })` | 1.7 |
 | [Documents that need the internet](Embedded-Files-and-Documents#documents-that-need-the-internet-170): `package.online` | 1.7 |
+| [Document pages](Embedded-Files-and-Documents#document-pages-several-pages-as-tabs-170): `package.pages` as tabs, `package.files`, a file's `page` in shared files | 1.7 |
 | `reader.writerFeatures`: append, update, compact and `rotateKey` refuse a file with a writer feature they don't know | 1.7 |
 
 ## Behaviour changes to know about
