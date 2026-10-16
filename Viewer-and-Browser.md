@@ -291,7 +291,7 @@ library agrees: true
 | `await JazminBrowser.shapeSchema(reader, shape)` | The JSON Schema of a shape's output; throws where the shape doesn't fit (1.5.0) |
 | `await reader.shapes()` | The export shapes saved in the file that this key can use; pass one's name as `shape` (1.5.0) |
 | `JazminBrowser.from(reader)` | A LINQ-style query with arrow functions, awaited: `await JazminBrowser.from(reader).where((t) => t.city === 'Durban').toArray()` ([Reading and Querying](Reading-and-Querying#queries-with-arrow-functions-150); 1.5.0) |
-| `reader.files`, `reader.metadata`, `reader.access`, `reader.tables`, `reader.submissionKey` | As in the library |
+| `await reader.files()`, `reader.metadata`, `reader.access`, `reader.tables`, `reader.submissionKey` | As in the library (`files()` is a method here) |
 
 **Long reads (1.5.0):** `onProgress({ done, total, matches })` is called after each chunk read (chunks done, chunks
 to read, matches so far); aborting the `AbortSignal` stops the read between chunks, rejecting with an `AbortError`.
