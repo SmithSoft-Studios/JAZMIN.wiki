@@ -60,11 +60,12 @@ foreach (var c in reader.Query<Customer>(c => c.Country == "ZA" && c.Balance > 1
 | LINQ and the serializer | `JazminConvert`, attributes, `Query<T>`, `AsQueryable<T>` | [.NET Serializer and LINQ](DotNet-Serializer-and-LINQ) |
 | Encryption | Keys, passwords, key rotation | [Encryption and Keys](Encryption-and-Keys) |
 | One file, many keys | Rows and columns per key, revocation | [Access Control](Access-Control) |
+| Masked columns | Values shown as `••••4821` until a password or 2FA unlocks them | [Masked Columns](Masked-Columns) |
 | Expiring access | Offline and online keys, unlock tokens | [Time-Limited Access](Time-Limited-Access) |
 | Records sent back | Submission keys, filing services | [Sending Records Back](Sending-Records-Back) |
 | Changing files | Update, upsert, delete, append, compact | [Updating, Appending and Compacting](Updating-Appending-and-Compacting) |
 | Related data | Several tables in one file | [Several Tables](Several-Tables) |
-| Documents and attachments | Embedded files, templates, PDFs | [Embedded Files and Documents](Embedded-Files-and-Documents) |
+| Documents and attachments | Embedded files, templates, PDFs, locked files | [Embedded Files and Documents](Embedded-Files-and-Documents) |
 | Browsers | The viewer, the browser reader and writer | [Viewer and Browser](Viewer-and-Browser) |
 | Servers | Serving embedded files, rendering PDFs, async APIs | [Server Side](Server-Side) |
 | JSON, CSV, XML | Import and export, files of any size | [Converting JSON, CSV and XML](Converting-JSON-CSV-XML) |

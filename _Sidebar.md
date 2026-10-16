@@ -21,6 +21,7 @@
 **Security and sharing**
 - [Encryption and Keys](Encryption-and-Keys)
 - [Access Control](Access-Control)
+- [Masked Columns](Masked-Columns)
 - [Time-Limited Access](Time-Limited-Access)
 - [Sending Records Back](Sending-Records-Back)
 - [Security Model](Security-Model)

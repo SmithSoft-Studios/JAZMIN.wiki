@@ -64,6 +64,25 @@ inside it stays encrypted.
   Export ▾, the default first, each with JSON and XML. A key sees only the shapes it can use. The shape box can start
   from one.
 
+**Locked files, masked columns and online documents** (1.7.0):
+
+- **A locked file** shows in the Files tab with a padlock and **Unlock…**, which asks for what the lock needs and
+  refuses a wrong password or token. When the file or its lock names a key service, **Sign in at …** opens the service
+  in a window of its own, where the person signs in and passes its 2FA; the service sends the token back. A locked file
+  no longer stops the document from showing: its page gets the file once it is unlocked. See
+  [locked files](Embedded-Files-and-Documents#locked-files-a-password-or-2fa-as-well-as-the-key-170).
+- **A masked column** shows in its place with what it shows, and **Unlock…** in its header. Once unlocked, **Reveal**
+  shows one value at a time (or the column, if the file says so) with a countdown and **Hide**; it is masked again
+  after 30 seconds by default, when the window is hidden, or after 60 s without input. Exports stay masked unless
+  **Include revealed values** is ticked in the Export menu. See [Masked Columns](Masked-Columns#in-the-web-viewer).
+- **Files with `list: false`** (a script or a font the document loads) are left out of the Files tab.
+- **A document that needs the internet** (`package.online`) is marked so; with `'required'`, offline, the viewer shows
+  a message instead of the document, and the document once the device is back online. See
+  [Documents that need the internet](Embedded-Files-and-Documents#documents-that-need-the-internet-170).
+- **Loading less:** the viewer loads the browser reader's core, and fetches the shapes and writer add-ons the first
+  time they are used (Save as HTML and `portableHtml` put them inline). A file with no saved shapes needs only the
+  187 KB core, not the 328 KB full script.
+
 **Limits:**
 
 - **Brotli sections can't be read:** browsers have no Brotli decompressor. Write files meant for browsers with deflate
@@ -276,6 +295,71 @@ library agrees: true
 
 **Long reads (1.5.0):** `onProgress({ done, total, matches })` is called after each chunk read (chunks done, chunks
 to read, matches so far); aborting the `AbortSignal` stops the read between chunks, rejecting with an `AbortError`.
+
+**Last first, locks and masks (1.7.0):** `find` and `query` take `reverse: true`
+([Reading last first](Reading-and-Querying#reading-last-first-reverse-true-170)). `await reader.files()` lists each
+file with its `lock`, `await reader.locks()` and `await reader.masked()` list locks and masked columns, and
+`await reader.unlock(id, { password, unlockToken })` opens a lock; reading a locked file before throws
+`JazminFileLockedError`. Unlocking a masked column builds every open table reader of the file again with it, and the
+exports give it as one column, masked unless unlocked (`revealMasked: false` keeps it masked):
+
+```js
+import { JazminKey, write } from '@smithsoft-studios/jazmin';
+import '@smithsoft-studios/jazmin/browser';
+const { JazminBrowser } = globalThis;
+
+const owner = JazminKey.generate();
+const clerk = owner.createAccessKey();
+const bytes = write(null, [{ id: 1, name: 'Thandi', account: '4821 0393 7712 4821' }, { id: 2, name: 'Pieter', account: '5100 2231 9083 1177' }], {
+  key: owner, access: { grants: [{ key: clerk }] }, locks: { pay: { password: 'correct horse battery staple' } },
+  columns: [{ name: 'id', type: 'int' }, { name: 'name', type: 'string' }, { name: 'account', type: 'string', mask: { lock: 'pay', show: { last: 4 } } }],
+  files: [{ path: 'contract.pdf', content: 'The contract', lock: 'pay' }],
+});
+
+const reader = await JazminBrowser.open(bytes, { key: clerk.export() });
+console.log((await reader.files()).map((f) => `${f.path}: lock ${f.lock.id}, unlocked ${f.lock.unlocked}`));
+console.log((await reader.masked()).map((m) => `${m.column}: shown in ${m.shown}, at ${m.at}`));
+console.log(await JazminBrowser.toCSV(reader));
+
+await reader.unlock('pay', { password: 'correct horse battery staple' });   // one lock: the file and the column
+console.log(new TextDecoder().decode(await reader.readFile('contract.pdf')));
+console.log((await reader.query(null, { reverse: true, limit: 1, select: ['name', 'account'] })).rows);
+```
+
+```text
+[ 'contract.pdf: lock pay, unlocked false' ]
+[ 'account: shown in account_shown, at 2' ]
+id,name,account
+1,Thandi,••••4821
+2,Pieter,••••1177
+
+The contract
+[ { name: 'Pieter', account: '5100 2231 9083 1177' } ]
+```
+
+### Only what a page uses (1.7.0)
+
+`jazmin-browser.js` holds everything. A page that only reads can load the **core** instead, and add what else it uses
+after it, as plain scripts (they work from `file://` too):
+
+| Script | What it has | Size (gzipped) |
+|---|---|---|
+| `jazmin-browser.js` | Everything below, as before | 328 KB (85 KB) |
+| `jazmin-browser-core.js` | Opening, unlocking and reading files; JSON, CSV and XML exports | 187 KB (50 KB) |
+| `jazmin-browser-shapes.js` | Export shapes, `reader.shapes()`, exports with `{ shape }` | 45 KB (12 KB) |
+| `jazmin-browser-writer.js` | `createWriter`, `write`, `writeChanges` | 53 KB (15 KB) |
+| `jazmin-browser-queries.js` | `JazminBrowser.from` (queries with arrow functions) | 47 KB (12 KB) |
+
+```html
+<script src="jazmin-browser-core.js"></script>
+<script src="jazmin-browser-shapes.js"></script>   <!-- add-ons after the core, in any order -->
+```
+
+- **A call that needs an add-on that isn't loaded says which:** *"This needs jazmin-browser-shapes.js, loaded after
+  jazmin-browser-core.js (or load the full jazmin-browser.js)"*.
+- **From npm:** `@smithsoft-studios/jazmin/browser/core`, `…/browser/shapes`, `…/browser/writer` and
+  `…/browser/queries`; `@smithsoft-studios/jazmin/browser` is still the full script.
+- **Pages that load the full script** need no change. The from-disk sample's pages each load only what they use.
 
 ## Opening a file by URL
 

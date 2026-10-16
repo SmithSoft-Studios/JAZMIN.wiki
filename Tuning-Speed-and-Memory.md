@@ -17,6 +17,8 @@ written, and from asking only for what you need when it's read. This page is a c
 | `priority: 'memory'` on small servers or many open files | Many readers and writers each running their own threads on a 2-core container |
 | Node: `--max-semi-space-size=8` on memory-limited servers | Judging memory by default heap growth (mostly garbage awaiting collection) |
 | `compactIndexes` once every reader is on 1.2 | Large indexes on ids and dates in files only 1.2+ reads |
+| `reverse: true` for the newest rows of a file sorted by time (1.7.0) | Counting the matches, then reading the last page |
+| `estimate()` before a query a person typed (1.7.0) | Running an unknown query on millions of rows without warning |
 
 ## Let the file tell you: `advise()`
 
@@ -120,6 +122,7 @@ using var writer = JazminWriter.Create(path, columns, new JazminWriteOptions { P
 | Node reads | This thread | This thread | Next chunks decompressed on up to 4 worker threads |
 | [Export shapes](Export-Shapes) over unsorted groups | Batches of 100,000 rows | Batches of 100,000 rows | Batches of 1,000,000 rows (1.3.0) |
 | [Export shapes across tables](Export-Shapes#nest-rows-from-other-tables-130) (1.3.0) | Linked tables up to 10,000 rows kept by key; others per 2,500 parents | Up to 100,000 rows; per 10,000 parents | Up to 1,000,000 rows; per 20,000 parents |
+| [Sorted indexes in a rewrite](#large-rewrites-in-bounded-memory-170) (1.7.0) | Past 1,000,000 entries, through temporary files | Past 2,000,000 entries | All held in memory |
 
 Measured on 200,000 rows × 300 columns: `memory` keeps .NET narrow queries to 49 MB (about 3× slower); `speed` makes
 Node queries of a few columns about 2.8× as fast and .NET about 30% faster, for 15–70 MB more. Full tables are in
@@ -144,6 +147,29 @@ NODE_OPTIONS=--max-semi-space-size=8 npm start   # for any way of starting Node
 
 On 1M × 300 columns, reading every row went from 204 MB to 98 MB with no measurable slowdown. Smaller values (1–4)
 collect so often that full scans ran about 40% slower, so 8 is a good default.
+
+## Large rewrites in bounded memory (1.7.0)
+
+Two parts of a rewrite (`write`, `update`, `compact`) used to grow with the file: a new sort order, and the sorted
+indexes, which hold an entry for each value until the file is written (25,000,000 different values held 3.5–4 GB).
+Both now stay within a budget:
+
+- **Sorted indexes:** past 1,000,000 entries (`priority: 'memory'`) or 2,000,000 (`'balanced'`), the builder writes its
+  sorted entries to temporary files and merges them into the index at the end. `'speed'` holds them all, as before.
+  The index is byte for byte the same.
+- **A new sort order** sorts up to `sortRunRows` rows at a time (10,000, 25,000 or 100,000 by `priority`), and now
+  merges at most 256 sorted runs at once; with more rows, each run holds more of them.
+- **The temporary files** go to the system's temp folder, each encrypted with a key made for it and never kept, so no
+  row is written there readable. They are deleted when the rewrite ends.
+
+Measured on 25,000,000 rows with `priority: 'memory'` (peak memory, each in its own process):
+
+| Rewrite | JavaScript, before → 1.7.0 | .NET, before → 1.7.0 |
+|---|---:|---:|
+| A new index on a text column | 4,762 → 729 MB | 4,730 → 515 MB |
+| A new sort order | 4,627 → 714 MB | 3,864 → 501 MB |
+
+Large rewrites need room in the temp folder for these files. Nothing changes for files below the thresholds.
 
 ## Patterns
 

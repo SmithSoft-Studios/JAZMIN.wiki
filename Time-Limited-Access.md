@@ -138,6 +138,55 @@ To try it in a browser, build the from-disk sample (`node js/examples/from-disk/
 `two-factor.html`: set up an authenticator app by QR code, see the access key alone refused, then open the file with a
 code. The service checks the code and gives the token in about 15 ms; the file then opens in about 14 ms.
 
+## Key services for locked files and masked columns (1.7.0)
+
+The same kind of service can hand out the tokens of [locked files](Embedded-Files-and-Documents#locked-files-a-password-or-2fa-as-well-as-the-key-170)
+and [masked columns](Masked-Columns) whose lock is `online: true`. Such a lock never expires by itself: it adds a second
+check, such as 2FA, on top of the access key.
+
+- **Name the service in the file:** `package.keyService` (.NET `JazminPackage.KeyService`) for the file's online locks,
+  or `keyService` on one lock (.NET `JazminLockOptions.KeyService`), so one owner can lock attachments for several
+  providers, each signing its own people in and holding only its own lock's token.
+- **The service issues** `issueFileUnlockToken(path, owner, lockId)` (.NET `JazminFile.IssueFileUnlockToken`), a
+  `jzf1-` token, after its own checks. A service that stores tokens instead of the owner key lists them once with
+  `listFileUnlockTokens(path, owner)` (.NET `JazminFile.ListFileUnlockTokens`).
+- **Readers say where each token comes from:** `reader.locks[i].keyService` (.NET `JazminLockInfo.KeyService`).
+
+```js
+import { JazminKey, listFileUnlockTokens, open, write } from '@smithsoft-studios/jazmin';
+
+const owner = JazminKey.generate();
+const member = owner.createAccessKey();
+write('claim.jzm', [{ id: 1 }], {
+  key: owner, columns: [{ name: 'id', type: 'int' }], access: { grants: [{ key: member }] },
+  files: [{ path: 'contract.pdf', content: 'The contract', lock: 'contracts' }, { path: 'scan.png', content: 'The scan', lock: 'medical' }],
+  locks: { contracts: { online: true }, medical: { online: true, keyService: 'https://keys.medicalaid.example' } },
+  package: { keyService: 'https://keys.owner.example' },
+});
+
+const reader = open('claim.jzm', { key: member });
+for (const l of reader.locks) console.log(`${l.id}: ask ${l.keyService}`);
+reader.close();
+
+// On a trusted machine: the tokens for a service that runs without the owner key (never print or log real ones)
+const tokens = listFileUnlockTokens('claim.jzm', owner);
+console.log(tokens.map((t) => `${t.lockId} ${t.token.slice(0, 5)}...`));
+```
+
+```text
+contracts: ask https://keys.owner.example/
+medical: ask https://keys.medicalaid.example/
+[ 'contracts jzf1-...', 'medical jzf1-...' ]
+```
+
+**In the web viewer,** **Unlock…** on a lock whose file or lock names a key service offers **Sign in at …**: the service
+opens in a window of its own, the person signs in and passes its 2FA there, and the service posts the token back. The
+viewer accepts it only from that service's origin, and only for the file and lock it asked about, so nothing is copied
+by hand. The sample service ([`dotnet/samples/Jazmin.KeyService`](https://github.com/SmithSoft-Studios/JAZMIN/tree/main/dotnet/samples/Jazmin.KeyService))
+has the sign-in page (`GET /jazmin/unlock`), `POST /unlock-lock` and `POST /admin/locks` (which lock a person may
+open), and reads lock tokens from its tokens file (`locks`, from `ListFileUnlockTokens`) or with the owner key. A key
+service must be `https`, except on a loopback host (`localhost`, `127.0.0.1`, `[::1]`) for development.
+
 ## How a clock set back is caught (offline keys)
 
 1. **The file's signed date.** If the clock reads earlier than when the file was written, the file is refused. The

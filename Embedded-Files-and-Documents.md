@@ -182,6 +182,46 @@ from the package's `allowedOrigins`), no browser storage, and no sight of the ke
   the data in view. Files a template needs are better embedded: a font is typically 20–100 KB.
 - **WebAssembly** is off unless `package: { allowWasm: true }`.
 
+## Documents that need the internet (1.7.0)
+
+A document that loads something from its allowed origins (a chart library from a CDN, a web font) can say so with
+`package.online` (.NET `JazminPackage.Online`, `JazminOnline`):
+
+- **`'required'`:** it doesn't work offline. The web viewer says the document needs to be online and, while the device
+  is offline, shows a message instead of a half-drawn page, then the document once it is back online.
+- **`'optional'`:** it works with less offline (a font that falls back, say). The viewer only says it uses the internet.
+
+```js
+import { open, write } from '@smithsoft-studios/jazmin';
+
+write('dashboard.jzm', [{ month: '2026-09', sales: 1250 }], {
+  files: [{ path: 'index.html', content: '<canvas id="chart"></canvas>' }],
+  package: { entry: 'index.html', allowedOrigins: ['https://cdn.jsdelivr.net'], online: 'required' },
+});
+console.log(open('dashboard.jzm').package);
+
+try {
+  write('broken.jzm', [{ id: 1 }], { files: [{ path: 'index.html', content: '<p>x</p>' }], package: { entry: 'index.html', online: 'required' } });
+} catch (e) {
+  console.log(e.message);
+}
+```
+
+```text
+{
+  entry: 'index.html',
+  allowedOrigins: [ 'https://cdn.jsdelivr.net' ],
+  online: 'required'
+}
+package.online needs allowedOrigins: the https origins the document loads from
+```
+
+- **Pin what you load:** an exact version (`chart.js@4.4.6`, not `@4`) and an `integrity` hash on the `<script>` tag,
+  so the browser refuses a file that changed.
+- **Older viewers** (1.0 to 1.6) ignore `online`, and leave it out if they rewrite the file's settings.
+- The demo gallery's Documents page has an online dashboard (`dashboard.jzm`) that shows its figures as a table when
+  the charts can't load.
+
 ## Print-ready documents and file actions
 
 > **New in 1.4.** Versions 1.0 to 1.3 read files with these settings and ignore them,
@@ -220,10 +260,12 @@ index.html {"pdf":{"format":"A4","margin":{"top":"15mm"}}}
 | `print` | printing the page | an on-screen dashboard |
 | `pdf` | saving the page as PDF; page settings instead of `true` set its page | a page that isn't print-ready |
 | `image` | saving the page as an image | a long statement |
+| `list` *(1.7.0)* | listing the file among the file's files | a script, a font or a data file the page loads |
 
-- **Each is allowed when left out.** The web viewer hides Download for `save: false`.
+- **Each is allowed when left out.** The web viewer hides Download for `save: false`, and leaves files with
+  `list: false` out of its Files tab (the page still loads them).
 - **They steer viewers; they don't lock the file.** A key that sees a file can always read it with the library. To
-  keep a file from a key, use [groups](#adding-and-reading-files).
+  keep a file from a key, use [groups](#adding-and-reading-files) or a [lock](#locked-files-a-password-or-2fa-as-well-as-the-key-170).
 - **Page settings** (`package.pdf` for the document, `actions.pdf` for one page): `format` (`A0`–`A6`, `Letter`,
   `Legal`, `Tabloid`, `Ledger`), `landscape`, `margin` (`{ top, right, bottom, left }`: `'12mm'`, `'1cm'`, `'0.5in'`,
   `'20px'`), `scale` (0.1–2), `printBackground`, and `preferCSSPageSize` (the page's CSS `@page` size wins). Writers
@@ -246,6 +288,176 @@ pdfButton.onclick = () => jazmin.savePdf();       // the web viewer opens the pr
 - **`print()` and `savePdf()`** throw when the action isn't allowed.
 - **On a server,** `renderPdf` uses the page settings: the package's, then the page's file's, then the page's own, then
   its `pdf` option. See [Server-Side](Server-Side).
+
+### Actions by file group (1.7.0)
+
+In an access-controlled file, a file seen by several groups can give some of them their own actions
+(`groupActions`, .NET `JazminFileInput.GroupActions`): downloads for HR, say, and not for staff. A key that sees the
+file through several groups may do what any of them allows. Each key sees the actions that apply to it; the owner sees
+each group's (`files[i].groupActions`, .NET `JazminEmbeddedFile.GroupActions`).
+
+```js
+import { JazminKey, open, write } from '@smithsoft-studios/jazmin';
+
+const owner = JazminKey.generate();
+const hr = owner.createAccessKey();
+const staff = owner.createAccessKey();
+write('payroll.jzm', [{ id: 1 }], {
+  key: owner, columns: [{ name: 'id', type: 'int' }],
+  access: { grants: [{ key: hr, files: ['hr'] }, { key: staff, files: ['staff'] }] },
+  files: [
+    { path: 'logo.svg', content: '<svg/>', actions: { list: false } },
+    { path: 'payslips.pdf', content: 'Payslips', groups: ['hr', 'staff'], groupActions: { hr: { save: true }, staff: { save: false } } },
+  ],
+});
+
+for (const [who, key] of [['HR', hr], ['Staff', staff]]) {
+  const r = open('payroll.jzm', { key });
+  console.log(who, r.files.map((f) => `${f.path} ${JSON.stringify(f.actions ?? {})}`).join(', '));
+  r.close();
+}
+const o = open('payroll.jzm', { key: owner });
+console.log('Owner', JSON.stringify(o.files.find((f) => f.path === 'payslips.pdf').groupActions));
+o.close();
+```
+
+```text
+HR logo.svg {"list":false}, payslips.pdf {"save":true}
+Staff logo.svg {"list":false}, payslips.pdf {"save":false}
+Owner {"hr":{"save":true},"staff":{"save":false}}
+```
+
+Update, compact and append keep them. Releases 1.0 to 1.6 read such files with the first group's actions, and ignore
+`list`; if they rewrite one, every group gets the first group's actions.
+
+## Locked files: a password or 2FA as well as the key (1.7.0)
+
+In a shared file ([Access Control](Access-Control)), a stored file can be **locked**. A key that sees it learns its
+name, type and size, but opening it also needs:
+
+- a **password**, or
+- an **unlock token** from your key service, which can ask for a second factor (2FA, such as a code from an
+  authenticator app) first, or
+- **both**.
+
+So if an access key leaks, its locked files stay shut. One lock can cover several files, and one unlock opens them all.
+The owner key opens every lock without a password, so the owner can always read, change and rewrite the file.
+
+```js
+import { JazminKey, issueFileUnlockToken, open, update, write } from '@smithsoft-studios/jazmin';
+
+const owner = JazminKey.generate();     // keep in your secret manager
+const claimant = owner.createAccessKey();
+write('claim.jzm', [{ id: 1 }], {
+  key: owner, columns: [{ name: 'id', type: 'int' }], access: { grants: [{ key: claimant }] },
+  files: [
+    { path: 'contract.pdf', content: 'The contract', lock: 'contracts' },
+    { path: 'scan.png', content: 'The scan', lock: 'medical' },
+  ],
+  locks: {
+    contracts: { password: 'correct horse battery staple' },
+    medical: { online: true },          // an unlock token from your key service; { password, online: true } for both
+  },
+});
+
+const reader = open('claim.jzm', { key: claimant });
+console.log(reader.files.map((f) => `${f.path}: ${JSON.stringify(f.lock)}`).join('\n'));
+try {
+  reader.readFile('contract.pdf');
+} catch (e) {
+  console.log(`${e.name}: ${e.message}`);   // e.lock and e.kind say what to ask for
+}
+reader.unlock('contracts', { password: 'correct horse battery staple' });
+console.log(reader.readFile('contract.pdf').toString());
+
+// Your key service does this after its own checks (sign-in, 2FA, the person's grant)
+const unlockToken = issueFileUnlockToken('claim.jzm', owner, 'medical');   // 'jzf1-...'
+reader.unlock('medical', { unlockToken });
+console.log(reader.readFile('scan.png').toString());
+reader.close();
+
+// The owner changes a password, and removes a lock (its files stay, unlocked)
+update('claim.jzm', { key: owner, locks: { contracts: { password: 'a new, longer passphrase' }, medical: null } });
+const again = open('claim.jzm', { key: claimant });
+console.log(again.locks);
+again.close();
+```
+
+```text
+contract.pdf: {"id":"contracts","kind":"password","unlocked":false}
+scan.png: {"id":"medical","kind":"online","unlocked":false}
+JazminFileLockedError: File 'contract.pdf' is locked (lock 'contracts'): unlock it with its password
+The contract
+The scan
+[ { id: 'contracts', kind: 'password', unlocked: false } ]
+```
+
+```csharp
+using Jazmin;
+using System.Text;
+
+var owner = JazminKey.Generate();
+var claimant = owner.CreateAccessKey();
+using (var writer = JazminWriter.Create("claim.jzm", [new JazminColumn("id", JazminType.Int)], new JazminWriteOptions
+{
+    Key = owner,
+    Access = new JazminAccessOptions { Grants = [new JazminGrant(claimant)] },
+    Files = [new JazminFileInput("contract.pdf", "The contract"u8.ToArray()) { Lock = "contracts" }, new JazminFileInput("scan.png", "The scan"u8.ToArray()) { Lock = "medical" }],
+    Locks = new Dictionary<string, JazminLockOptions?>
+    {
+        ["contracts"] = new() { Password = "correct horse battery staple" },
+        ["medical"] = new() { Online = true },
+    },
+}))
+{
+    writer.WriteValues(1L);
+}
+
+using var reader = JazminReader.Open("claim.jzm", new JazminReadOptions { AccessKey = claimant });
+foreach (var f in reader.Files) Console.WriteLine($"{f.Path}: lock {f.Lock?.Id} ({f.Lock?.Kind}), unlocked {f.Lock?.Unlocked}");
+try
+{
+    reader.ReadFile("contract.pdf");
+}
+catch (JazminFileLockedException e)
+{
+    Console.WriteLine($"{e.GetType().Name}: needs {e.Kind}");
+}
+reader.Unlock("contracts", password: "correct horse battery staple");
+reader.Unlock("medical", unlockToken: JazminFile.IssueFileUnlockToken("claim.jzm", owner, "medical"));   // from your key service
+Console.WriteLine($"{Encoding.UTF8.GetString(reader.ReadFile("contract.pdf"))} / {Encoding.UTF8.GetString(reader.ReadFile("scan.png"))}");
+```
+
+```text
+contract.pdf: lock contracts (Password), unlocked False
+scan.png: lock medical (Online), unlocked False
+JazminFileLockedException: needs Password
+The contract / The scan
+```
+
+- **Changing locks** (`update` or `append` with the owner key; .NET `JazminUpdate.Locks`, `JazminAppend.Locks`): a new
+  password changes it without storing the files again; `{ password, online: true }` adds a password to an online lock;
+  `null` removes a lock. Locks you don't name are kept. An online lock keeps its secret, so tokens already issued
+  still work.
+- **A wrong password or token** throws `JazminKeyError` (.NET `JazminKeyException`). An unlock lasts while the reader
+  is open.
+- **Only shared files have locks.** In a file with one key or password, that key would open every lock, so writers
+  refuse them.
+- **Password locks can be guessed offline** by whoever has the file and a key that sees the locked file, as fast as
+  PBKDF2 allows (600,000 iterations by default; `iterations` changes it). Use long passphrases. Online locks can't be
+  guessed this way, because their secret isn't in the file.
+- **Once a file is open, its bytes can be copied.** A lock decides who can open a file; actions decide what viewers
+  offer.
+- **Masked columns use the same locks:** one unlock can open locked files and [masked columns](Masked-Columns) together.
+- **In the browser and the viewer:** the browser reader has `files()` (each with `lock`), `locks()` and
+  `unlock(id, { password, unlockToken })`. The web viewer's Files tab shows a locked file with a padlock and
+  **Unlock…**, which asks for what the lock needs. A document's page doesn't get a locked file (`jazmin.file()` gives
+  `null`) until it is unlocked; the viewer then shows the document again with it.
+- **Tokens from a key service with 2FA:** see [Time-Limited Access](Time-Limited-Access#key-services-for-locked-files-and-masked-columns-170).
+- **Older libraries** (1.0 to 1.6) read the rows and every unlocked file, and refuse a locked one ("has no key").
+  **Don't let them append to a file with locks:** they don't check the file's writer feature (`file-locks`), write
+  the file without its locks, and the locked files can't be opened again. Their `update` and `compact` fail without
+  changing the file. 1.7 refuses to change a file with a writer feature it doesn't know.
 
 ## Documents that change their data
 

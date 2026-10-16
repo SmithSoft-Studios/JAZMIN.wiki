@@ -138,6 +138,64 @@ errors, keyset     50 rows, 1 chunks read
 The filtered `offset` query had to read every chunk before the offset to count its errors; the keyset query went
 straight to the right chunk because the file is sorted by `id`.
 
+## Reading last first: `reverse: true` (1.7.0)
+
+With `reverse: true` the reader starts at the **last chunk** and works back, so in a file sorted by date the newest rows
+come first, as fast as the oldest. `offset` and `limit` count from the end. It works with any filter, an index lookup
+and an access key, in `find`, `rows`, `findAsync`, `findBatchesAsync`, the exports (`toJSON(reader, { reverse: true,
+limit: 20 })`) and the browser reader's `find` and `query`. No format change: every file can be read this way.
+
+```js
+import { from, open, write } from '@smithsoft-studios/jazmin';
+
+const rows = Array.from({ length: 10_000 }, (_, i) => ({ id: i, at: new Date(Date.UTC(2026, 0, 1) + i * 60_000), account: `A${i % 50}` }));
+write('journal.jzm', rows, {
+  columns: [{ name: 'id', type: 'int' }, { name: 'at', type: 'datetime' }, { name: 'account', type: 'string', index: ['sorted'] }],
+  sortedBy: ['at'],
+});
+
+const journal = open('journal.jzm');
+console.log('newest 3 of A7:', [...journal.find({ account: 'A7' }, { reverse: true, limit: 3 })].map((t) => t.id));
+console.log('newest 2:      ', [...journal.rows({ reverse: true, limit: 2 })].map((t) => t.id));
+console.log('from():        ', from(journal).where((t) => t.account === 'A7').reverse().first().id);
+journal.close();
+```
+
+```text
+newest 3 of A7: [ 9957, 9907, 9857 ]
+newest 2:       [ 9999, 9998 ]
+from():         9957
+```
+
+```csharp
+using Jazmin;
+using Jazmin.Query;
+
+using (var writer = JazminWriter.Create("journal.jzm",
+    [new JazminColumn("id", JazminType.Int), new JazminColumn("at", JazminType.DateTime), new JazminColumn("account", JazminType.String) { Indexes = [JazminIndexKind.Sorted] }],
+    new JazminWriteOptions { SortedBy = ["at"] }))
+{
+    for (var i = 0; i < 10_000; i++) writer.WriteValues((long)i, new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddMinutes(i), $"A{i % 50}");
+}
+using var journal = JazminReader.Open("journal.jzm");
+var newest = journal.Find(JazminFilter.Eq("account", "A7"), new JazminQueryOptions { Reverse = true, Limit = 3 }).Select(r => r["id"]);
+Console.WriteLine($"newest 3 of A7: {string.Join(", ", newest)}");
+```
+
+```text
+newest 3 of A7: 9957, 9907, 9857
+```
+
+- **Queries:** `from(reader)…reverse()` in JavaScript and the browser, and LINQ's `Reverse()` in .NET
+  (`reader.AsQueryable<Txn>().Where(t => t.Account == "A7").Reverse().Take(20)`), read last first when they come
+  straight after the `where` functions, or after `orderBy` on the file's own sort order. Elsewhere they reverse in
+  memory, as LINQ does.
+- **Why it matters:** before, "the latest 20" meant counting the matches and then reading the last page. On 1,000,000
+  rows sorted by time, one account's newest 20 (through an index) took 5.2 ms instead of 46.5 ms.
+- **Rows with the same sort value** come last first too. To keep those in file order, sort instead
+  (`orderByDescending`), which reads every match.
+- **Float columns:** a filter on a float column can't skip chunks this way, because their statistics leave out `NaN`.
+
 ## Reading many rows by position
 
 If you hold a list of row positions (from your own pointer table, or a join between tables), **sort it first**. The
@@ -238,6 +296,142 @@ Use a **freshly opened reader** for `analyze`: a reader keeps the indexes it has
 reused reader the numbers show only what that query added. A query that reads many chunks to return a few rows needs
 a better layout: sort by the filtered column, add an index, or use smaller chunks. `reader.advise()` suggests one
 from the statistics alone; see [Tuning Speed and Memory](Tuning-Speed-and-Memory).
+
+## Before a query runs: `estimate()` (1.7.0)
+
+`reader.estimate(filter, { offset })` (.NET `reader.Estimate(filter, offset)`) says what a read would cost **without
+reading a row**. It uses only the chunk directories, the statistics and the indexes, so it is quick, and a program can
+warn before a slow query or ask first. Both libraries give the same figures.
+
+| Field | Meaning |
+|---|---|
+| `chunks`, `rows`, `bytes` | What `find()` reads at most (a `limit` can end it sooner) |
+| `countChunks`, `countRows`, `countBytes` | What `count()` reads: 0 when indexes or statistics answer it |
+
+```js
+import { open, write } from '@smithsoft-studios/jazmin';
+
+const cities = ['Durban', 'Cape Town', 'Pretoria'];
+const rows = Array.from({ length: 20_000 }, (_, i) => ({
+  id: i, at: new Date(Date.UTC(2026, 0, 1) + i * 60_000), account: `A${i % 50}`, city: cities[i % 3],
+}));
+write('ledger.jzm', rows, {
+  columns: [
+    { name: 'id', type: 'int' }, { name: 'at', type: 'datetime' },
+    { name: 'account', type: 'string', index: ['sorted'] }, { name: 'city', type: 'string' },
+  ],
+  sortedBy: ['at'], chunkRows: 1000,
+});
+
+const reader = open('ledger.jzm');
+const show = (what, e) => console.log(what, `find: ${e.chunks} chunks, ${e.rows} rows; count: ${e.countChunks} chunks`);
+show('no index:      ', reader.estimate({ city: 'Durban' }));
+show('an index:      ', reader.estimate({ account: 'A7' }));
+show('the sort order:', reader.estimate({ at: { gte: new Date(Date.UTC(2026, 0, 14)) } }));
+reader.close();
+```
+
+```text
+no index:       find: 20 chunks, 20000 rows; count: 20 chunks
+an index:       find: 20 chunks, 400 rows; count: 0 chunks
+the sort order: find: 2 chunks, 2000 rows; count: 1 chunks
+```
+
+The index answers the count of `A7` on its own; the date range skips 18 of the 20 chunks, and statistics show that every
+row of one of the two matches, so a count reads only the other. `explain()` is unchanged: it describes the plan, and
+with `analyze` runs it.
+
+```csharp
+// fragment
+var estimate = reader.Estimate(JazminFilter.Eq("city", "Durban"));   // JazminReadEstimate { Chunks, Rows, Bytes, CountChunks, CountRows, CountBytes }
+```
+
+One case costs more: a range an index answers with millions of rows takes about as long to plan as the read itself
+would (`id >= 20,000,000` in a file of 25,000,000 rows: about 1 s), because the reader lists the index's rows to plan the read.
+
+## Progress and Stop on long reads (1.7.0)
+
+A long read can say how far it has got, and be stopped, as the browser reader already could:
+
+- **JavaScript:** `onProgress` is called after each chunk with `{ done, total, matches }` (chunks read, chunks planned,
+  matching rows so far), and `signal`, an `AbortSignal`, stops the read before its next chunk. `count`, `countAsync`,
+  `find`, `findAsync`, `findBatchesAsync`, `columnArrays`, `explain({ analyze: true })` and the exports take both. A
+  stopped read throws an `AbortError`.
+- **.NET:** `JazminQueryOptions.Progress` (an `IProgress<JazminReadProgress>`: `Done`, `Total`, `Matches`) and
+  `JazminQueryOptions.CancellationToken` for `Find`, `FindAsync` and `Explain(filter, true, options)`, and
+  `Count(filter, progress, token)` / `CountAsync(filter, progress, token)`. A stopped read throws an
+  `OperationCanceledException`.
+- **Without the options, reads take the same time as before.** A read that indexes or statistics answer without reading
+  a chunk reports nothing.
+
+```js
+import { open, write } from '@smithsoft-studios/jazmin';
+
+const cities = ['Durban', 'Cape Town', 'Pretoria'];
+write('ledger.jzm', Array.from({ length: 20_000 }, (_, i) => ({ id: i, city: cities[i % 3] })), { chunkRows: 1000 });
+const reader = open('ledger.jzm');
+
+let last;
+const matches = reader.count({ city: 'Durban' }, { onProgress: (p) => { last = p; } });
+console.log(matches, 'matches; last report:', last);
+
+// countAsync gives the event loop a turn between chunks, so a Stop button (here: after 5 chunks) can stop it
+const stop = new AbortController();
+try {
+  await reader.countAsync({ city: 'Durban' }, { signal: stop.signal, onProgress: ({ done }) => { if (done === 5) stop.abort(); } });
+} catch (e) {
+  console.log('stopped:', e.name);
+}
+reader.close();
+```
+
+```text
+6667 matches; last report: { done: 20, total: 20, matches: 6667 }
+stopped: AbortError
+```
+
+```csharp
+using Jazmin;
+using Jazmin.Query;
+
+using (var writer = JazminWriter.Create("ledger.jzm", [new JazminColumn("id", JazminType.Int), new JazminColumn("city", JazminType.String)],
+    new JazminWriteOptions { ChunkRows = 1000 }))
+{
+    string[] cities = ["Durban", "Cape Town", "Pretoria"];
+    for (var i = 0; i < 20_000; i++) writer.WriteValues((long)i, cities[i % 3]);
+}
+using var reader = JazminReader.Open("ledger.jzm");
+
+var last = new JazminReadProgress();
+var matches = reader.Count(JazminFilter.Eq("city", "Durban"), new Reporter(p => last = p));
+Console.WriteLine($"{matches} matches; last report: {last.Done} of {last.Total} chunks, {last.Matches} matches");
+
+using var stop = new CancellationTokenSource();
+try
+{
+    reader.Count(JazminFilter.Eq("city", "Durban"), new Reporter(p => { if (p.Done == 5) stop.Cancel(); }), stop.Token);
+}
+catch (OperationCanceledException)
+{
+    Console.WriteLine("stopped");
+}
+
+// Progress<T> reports on another thread; this reports at once, on the reading thread
+sealed class Reporter(Action<JazminReadProgress> report) : IProgress<JazminReadProgress>
+{
+    public void Report(JazminReadProgress value) => report(value);
+}
+```
+
+```text
+6667 matches; last report: 20 of 20 chunks, 6667 matches
+stopped
+```
+
+`count` and `find` hold their thread until they finish, so only `onProgress` itself can stop them in JavaScript. Use the
+async forms when a button or a timeout must be able to stop the read. In .NET, cancel the token from any thread. The
+time left can be worked out from the speed so far: `elapsed / done * (total - done)`. Rewrites report progress too: see
+[Updating, Appending and Compacting](Updating-Appending-and-Compacting#progress-and-stop-for-rewrites-170).
 
 ## Good to know
 

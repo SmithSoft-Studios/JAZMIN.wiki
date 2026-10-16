@@ -86,7 +86,7 @@ Row 0: column 'id' is not nullable
 | Option (JS / .NET) | Default | Effect |
 |---|---|---|
 | `columns` / the `columns` argument | inferred | The schema |
-| `sortedBy` / `SortedBy` | none | Rows must arrive in this column order. Lookups and ranges on the first column skip straight to the right chunks, with no index; updates merge in place |
+| `sortedBy` / `SortedBy` | none | Rows must arrive in this column order. Lookups and ranges on the first column skip straight to the right chunks, with no index; updates merge in place. A key can also ignore case or compare numbers by value (1.7.0, `{ column, nocase, natural }`; .NET `Sort`): see [Text orders](Updating-Appending-and-Compacting#text-orders-that-ignore-case-or-compare-numbers-170) |
 | `indexes` / `[JazminIndex]` or `Indexes` | none | Shorthand: `{ country: 'sorted', name: ['trigram'] }` |
 | `codec` / `Codec` | `deflate` | `brotli`: smaller, slower to write. `none`: for data that is already compressed |
 | `level` / `CompressionLevel` | balanced | Deflate 0–9, Brotli 0–11 |
@@ -99,6 +99,8 @@ Row 0: column 'id' is not nullable
 | `access` / `Access` | none | One file, many keys ([Access Control](Access-Control)) |
 | `tables` / `Tables` | one table | Several tables in one file ([Several Tables](Several-Tables)) |
 | `files`, `package` / `Files`, `Package` | none | Embedded files and documents ([Embedded Files and Documents](Embedded-Files-and-Documents)) |
+| `locks` / `Locks` | none | Shared files: passwords or 2FA for stored files and masked columns (1.7.0; [locked files](Embedded-Files-and-Documents#locked-files-a-password-or-2fa-as-well-as-the-key-170), [Masked Columns](Masked-Columns)) |
+| `onProgress`, `signal` / `Progress`, `CancellationToken` | none | Progress and Stop (1.7.0; [for rewrites](Updating-Appending-and-Compacting#progress-and-stop-for-rewrites-170)) |
 | `priority` / `Priority` | `balanced` | `memory` or `speed` first ([Tuning Speed and Memory](Tuning-Speed-and-Memory)) |
 | `maxDegreeOfParallelism` / `MaxDegreeOfParallelism` | by priority | Threads compressing chunks; 1 for the lowest memory |
 

@@ -5,9 +5,10 @@ files. The **file format** has its own version: every 1.x release writes **forma
 
 | Release | Date | Format | Highlights |
 |---|---|---|---|
-| **1.6.2** | 2026-10-15 | 1.0 | Fix (JavaScript): a sorted index on a column with more than about 8 million distinct values in no particular order ("Map maximum size exceeded") |
-| **1.6.1** | 2026-10-15 | 1.0 | Fix: applying a change file to a shared file of several tables checks the sender against the table the document edits; sample key service without the owner key; two-factor demo |
-| **1.6.0** | 2026-10-14 | 1.0 | Change a file you have in one rewrite: add, rename and remove tables, change indexes and the sort order, re-key across tables (`set` + `where`); links between tables kept in the file and checked; `reader.storage()`; documents read several tables; `fileSubmission()`; `readerFeatures`; .NET LINQ `array.Contains` on .NET 10 |
+| **1.7.0** | 2026-10-16 | 1.0 | Long reads and rewrites report progress and can be stopped; `estimate()` before a read; reading last first (`reverse: true`); sort orders that ignore case or compare numbers by value; large rewrites in bounded memory; a smaller browser script in parts; in shared files, stored files locked behind a password or a key service's 2FA, and masked columns the viewer reveals one value at a time; `list: false` and actions by file group; documents that need the internet (`package.online`) |
+| 1.6.2 | 2026-10-15 | 1.0 | Fix (JavaScript): a sorted index on a column with more than about 8 million distinct values in no particular order ("Map maximum size exceeded") |
+| 1.6.1 | 2026-10-15 | 1.0 | Fix: applying a change file to a shared file of several tables checks the sender against the table the document edits; sample key service without the owner key; two-factor demo |
+| 1.6.0 | 2026-10-14 | 1.0 | Change a file you have in one rewrite: add, rename and remove tables, change indexes and the sort order, re-key across tables (`set` + `where`); links between tables kept in the file and checked; `reader.storage()`; documents read several tables; `fileSubmission()`; `readerFeatures`; .NET LINQ `array.Contains` on .NET 10 |
 | 1.5.0 | 2026-10-11 | 1.0 | Export shapes saved in the file, each key seeing only those it can use; JavaScript queries with arrow functions (`from()`) that the indexes answer; exports and shapes in the browser and the viewer; the viewer opens files from disk and shows a filter's first rows at once; a demo gallery and a Blazor sample |
 | 1.4.0 | 2026-10-09 | 1.0 + reader feature `nested-columns` | Nested columns (opt-in): lists and objects stored as columns of their fields, filtered with `any`, `all` and `match`; print-ready and editable documents, with change files; text search twice as fast with a third of the memory; lookups as fast as SQLite once warm; Node writes indexed files with half the memory; .NET LINQ compiled once per query shape |
 | 1.3.0 | 2026-10-08 | 1.0 | Export shapes across tables (`$from`, `$on`, `$one`); filtered queries decode returned columns only for matching rows; fast long `in` lists; .NET LINQ reads only the columns a query uses, sub-queries once, and JSON columns straight into your types; Node shapes 2–2.6× faster |
@@ -20,14 +21,17 @@ uses a pre-release JAZMIN draft format"*: write them again from their source dat
 
 ## Can this version read that file?
 
-| File written by | Read by 1.0.x | Read by 1.1.x | Read by 1.2.x | Read by 1.3.x | Read by 1.4.x | Read by 1.5.x | Read by 1.6.x |
-|---|---|---|---|---|---|---|---|
-| 1.0.x | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
-| 1.1.x | ✔ (owner-only extras skipped) | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
-| 1.2.x to 1.5.x, default options | ✔ | ✔ (reads and appends) | ✔ | ✔ | ✔ | ✔ | ✔ |
-| 1.2.x to 1.5.x with `compactIndexes: true` | ✘ refused, naming `index-deltas` | ✘ refused, naming `index-deltas` | ✔ | ✔ | ✔ | ✔ | ✔ |
-| 1.4.x and 1.5.x with nested columns | ✘ refused ("unknown type") | ✘ refused ("unknown type") | ✘ refused ("unknown type") | ✘ refused ("unknown type") | ✔ | ✔ | ✔ |
-| 1.5.x with saved shapes | ✔ (no shapes) | ✔ (no shapes) | ✔ (no shapes) | ✔ (no shapes) | ✔ (no shapes) | ✔ | ✔ |
+| File written by | Read by 1.0.x | Read by 1.1.x | Read by 1.2.x | Read by 1.3.x | Read by 1.4.x | Read by 1.5.x | Read by 1.6.x | Read by 1.7.x |
+|---|---|---|---|---|---|---|---|---|
+| 1.0.x | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
+| 1.1.x | ✔ (owner-only extras skipped) | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
+| 1.2.x to 1.5.x, default options | ✔ | ✔ (reads and appends) | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
+| 1.2.x to 1.5.x with `compactIndexes: true` | ✘ refused, naming `index-deltas` | ✘ refused, naming `index-deltas` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
+| 1.4.x and 1.5.x with nested columns | ✘ refused ("unknown type") | ✘ refused ("unknown type") | ✘ refused ("unknown type") | ✘ refused ("unknown type") | ✔ | ✔ | ✔ | ✔ |
+| 1.5.x with saved shapes | ✔ (no shapes) | ✔ (no shapes) | ✔ (no shapes) | ✔ (no shapes) | ✔ (no shapes) | ✔ | ✔ | ✔ |
+| 1.7.x with other text orders, `list: false`, actions by file group, `keyService` or `online` | ✔ (the order's plain part; the settings ignored) | ✔ (as 1.0.x) | ✔ (as 1.0.x) | ✔ (as 1.0.x) | ✔ (as 1.0.x) | ✔ (as 1.0.x) | ✔ (as 1.0.x) | ✔ |
+| 1.7.x with locked files | ✔ (locked files refused; **don't append**) | ✔ (as 1.0.x) | ✔ (as 1.0.x) | ✔ (as 1.0.x) | ✔ (as 1.0.x) | ✔ (as 1.0.x) | ✔ (as 1.0.x) | ✔ |
+| 1.7.x with masked columns | ✔ (masked columns never shown) | ✔ (as 1.0.x) | ✔ (as 1.0.x) | ✔ (as 1.0.x) | ✔ (as 1.0.x) | ✔ (as 1.0.x) | ✔ (as 1.0.x) | ✔ |
 
 1.3.0 adds nothing to the format: 1.2.0 reads the files it writes, and it reads 1.2.0's (tested with the published
 packages).
@@ -52,6 +56,22 @@ which 1.0 to 1.5 read as ordinary metadata: every published npm release from 1.0
 links, added, renamed and re-keyed tables and a new sort order exactly as 1.6.0 does (NuGet 1.5.0 too), and keeps the
 links when it appends, updates or compacts. The published npm 1.5.0 reads all 46 interop fixtures exactly as 1.6.0.
 
+1.7.0 adds nothing a reader must understand, and reads every earlier file. The published npm and NuGet 1.6.2 read a 1.7
+file of each new kind as their users expect (other text orders, the new package settings, stored-file options, locked
+files, and masked columns for an access key and for the owner): a locked file is refused, and masked values are never
+shown. What older releases must not do is **change** some of these files:
+
+- **Don't append to a file with locked files with 1.0 to 1.6.** They don't check writer features (below), so they
+  would write the file without its locks, and the locked files' keys would be lost (1.7 says so, and
+  `update({ removeFiles })` takes them out). Their `update` and `compact` fail without changing the file.
+- **Their rewrites of a file with masked columns hide those columns from keys:** keys lose them, and never get them
+  unmasked. The owner keeps the values.
+- **Their rewrites leave out the newer settings they don't know:** `keyService`, `online`, `list`, actions by file
+  group (every group gets the first group's), and the rest of a `sort` order beyond its plain part (appends drop that
+  too).
+
+Change such files with 1.7.
+
 - **Optional additions** go into the file as new catalog fields that older readers ignore, so files stay readable
   backwards.
 - **Anything a reader must understand** is announced as a *reader feature* in the file. A reader that doesn't know a
@@ -59,6 +79,10 @@ links when it appends, updates or compacts. The published npm 1.5.0 reads all 46
   support"*. The fix is to upgrade. The features so far are `index-deltas` (compact indexes, 1.2) and
   `nested-columns` (nested columns, 1.4).
 - **Writers refuse to modify a file with a feature they don't support,** so an older writer can't damage a newer file.
+- **Writer features** (1.7.0) name what a writer must understand to change a file, though readers need not: the first
+  are `file-locks` and `masked-columns`. From 1.7, `append`, `update`, `compact` and `rotateKey` refuse a file with a
+  writer feature they don't know, and `reader.writerFeatures` (.NET `WriterFeatures`) lists them. 1.0 to 1.6 don't
+  check them, hence the advice above.
 - **Use compact indexes once every reader of your files is on 1.2.** They are off by default until 2.0.
   `update(path, { compactIndexes: false })` turns them off again for an existing file.
 
@@ -121,8 +145,28 @@ links when it appends, updates or compacts. The published npm 1.5.0 reads all 46
 | [Add, remove and rename tables](Several-Tables#adding-removing-and-renaming-tables-160) in an existing file: `addTables`, `removeTables`, `renameTables` | 1.6 |
 | [Links between tables](Several-Tables#links-between-tables-160), kept in the file and checked: `links`, `reader.checkLinks()` (.NET `Links`, `CheckLinks()`) | 1.6 |
 | [Change several tables in one rewrite](Several-Tables#changing-several-tables-at-once-160), and `set` + `where`: re-key across tables | 1.6 |
+| [Progress and Stop on long reads](Reading-and-Querying#progress-and-stop-on-long-reads-170): `onProgress` and `signal`, `countAsync` (.NET `Progress`, `CancellationToken`) | 1.7 |
+| [Progress and Stop for rewrites](Updating-Appending-and-Compacting#progress-and-stop-for-rewrites-170): `write`, `update`, `compact` | 1.7 |
+| [`reader.estimate()`](Reading-and-Querying#before-a-query-runs-estimate-170): what a read would cost, without reading a row | 1.7 |
+| [Reading last first](Reading-and-Querying#reading-last-first-reverse-true-170): `reverse: true`, `reverse()`, LINQ `Reverse()` | 1.7 |
+| [Text orders that ignore case or compare numbers](Updating-Appending-and-Compacting#text-orders-that-ignore-case-or-compare-numbers-170): `{ column, nocase, natural }`, `reader.sort` | 1.7 |
+| [Large rewrites in bounded memory](Tuning-Speed-and-Memory#large-rewrites-in-bounded-memory-170): sorted indexes through temporary files | 1.7 |
+| [The browser script in parts](Viewer-and-Browser#only-what-a-page-uses-170): a core and add-ons; the viewer loads only what it uses | 1.7 |
+| [`list: false` and actions by file group](Embedded-Files-and-Documents#actions-by-file-group-170) | 1.7 |
+| [Locked stored files](Embedded-Files-and-Documents#locked-files-a-password-or-2fa-as-well-as-the-key-170): `locks`, `lock`, `unlock()`, `issueFileUnlockToken`, in both libraries, the browser and the viewer | 1.7 |
+| [Key services for locks](Time-Limited-Access#key-services-for-locked-files-and-masked-columns-170): `keyService`, `listFileUnlockTokens`, the viewer's Sign in at … | 1.7 |
+| [Masked columns](Masked-Columns): `mask`, `reader.masked`, `package.masks`, exports masked unless asked, `update({ masks })` | 1.7 |
+| [Documents that need the internet](Embedded-Files-and-Documents#documents-that-need-the-internet-170): `package.online` | 1.7 |
+| `reader.writerFeatures`: append, update, compact and `rotateKey` refuse a file with a writer feature they don't know | 1.7 |
 
 ## Behaviour changes to know about
+
+**1.7.0**
+- Append, update, compact and `rotateKey` refuse a file with a writer feature the library doesn't know; reading is
+  unchanged.
+- .NET: the token passed to `FindAsync` now also stops a read inside a batch.
+- .NET: package settings of the wrong type (a damaged file) are left out, as other settings are, instead of making
+  `reader.Package` throw.
 
 **1.5.0**
 - Saved shapes are left out when 1.4 or older appends to a file, updates or compacts it.
@@ -168,8 +212,8 @@ links when it appends, updates or compacts. The published npm 1.5.0 reads all 46
 
 ## Supported versions
 
-Security fixes go into the latest minor release: currently **1.6.x**. 1.5.x, 1.4.x, 1.3.x, 1.2.x, 1.1.x and 1.0.x
-users should upgrade to 1.6: the same file format, and no breaking changes. See [Security Model](Security-Model) for how to report a problem.
+Security fixes go into the latest minor release: currently **1.7.x**. 1.6.x, 1.5.x, 1.4.x, 1.3.x, 1.2.x, 1.1.x and
+1.0.x users should upgrade to 1.7: the same file format, and no breaking changes. See [Security Model](Security-Model) for how to report a problem.
 
 The full history is in the repository's
 [CHANGELOG](https://github.com/SmithSoft-Studios/JAZMIN/blob/main/CHANGELOG.md).

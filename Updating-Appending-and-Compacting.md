@@ -28,6 +28,8 @@ Use `update()` for occasional changes, and `append()` for frequent ones, with a 
 | Change metadata (merged in) | `metadata: { ... }` | `Metadata = new JsonObject { ... }` |
 | Add or remove embedded files | `addFiles`, `removeFiles` | `AddFiles`, `RemoveFiles` |
 | Grants (access-controlled files) | `grant`, `revoke` (update only) | `Grant`, `Revoke` (update only) |
+| Add, change or remove locks on stored files and masked columns (1.7.0) | `locks: { contracts: { password } \| null }` ([Locked files](Embedded-Files-and-Documents#locked-files-a-password-or-2fa-as-well-as-the-key-170)) | `Locks = ...` |
+| Mask or unmask columns (1.7.0, update only) | `masks: { salary: { lock: 'hr' } \| null }` ([Masked Columns](Masked-Columns#masking-and-unmasking-later)) | `Masks = ...` |
 | Which table | `table: 'lines'` | `Table = "lines"` |
 
 ## All three, step by step
@@ -163,6 +165,10 @@ JazminAppendResult { RowCount = 982, Inserted = 1, Updated = 0, Deleted = 0, App
     one step.
 - **Keys:** encrypted and password files need their key or password, and keep their protection. Access-controlled
   files need the **owner** key; an access key gets *"Only the file owner's master key can modify this file"*.
+- **Writer features are checked** (1.7.0). `append`, `update`, `compact` and `rotateKey` refuse a file that uses a
+  writer feature this library doesn't know, so an older writer can't drop what a newer one wrote; reading is unchanged.
+  `reader.writerFeatures` (.NET `WriterFeatures`) lists them. The first are `file-locks` and `masked-columns`.
+  Releases 1.0 to 1.6 don't check them yet: see [Versions and Compatibility](Versions-and-Compatibility).
 
 ## How big appends get, and when to compact
 
@@ -199,10 +205,113 @@ JazminFile.Update("orders.jzm", new JazminUpdate
   sorted by gets a sorted index, so lookups on it stay fast.
 - **A new sort order** is applied within a memory budget: up to `sortRunRows` rows (10,000, 25,000 or 100,000, by
   `priority`) at a time, more through temporary files locked with a key made for them and deleted afterwards. Rows
-  with equal sort values keep their order.
+  with equal sort values keep their order. From 1.7.0 large sorted indexes are built within a budget too: see
+  [Tuning Speed and Memory](Tuning-Speed-and-Memory#large-rewrites-in-bounded-memory-170).
 - **Cost on 1,000,000 rows:** an index added or removed costs about a plain rewrite (1.4–2.5 s, against 1.7–2.2 s); a
   new sort order about three times that (5.4–6.1 s in JavaScript, 6.6–6.9 s in .NET), because every row is read and
   written twice. Three runs each, Node 24 and .NET 10 on a 12th-gen Intel i7.
+
+## Text orders that ignore case or compare numbers (1.7.0)
+
+A key of a table's sort order can compare text **ignoring case and accents** (`nocase`: `Apple`, `banana`, `Émile`) or
+with **the numbers inside it by value** (`natural`: `file2` before `file10`), or both. Write it as `{ column, nocase,
+natural }` in `sortedBy` (.NET `Sort` with `JazminSortKey`), in `write()`, `update()` and new tables.
+
+```js
+import { open, update, write } from '@smithsoft-studios/jazmin';
+
+write('names.jzm', ['file10', 'File2', 'émile', 'file1', 'Apple'].map((name) => ({ name })), { columns: [{ name: 'name', type: 'string' }] });
+update('names.jzm', { sortedBy: [{ column: 'name', nocase: true, natural: true }] });
+
+const reader = open('names.jzm');
+console.log([...reader.rows()].map((r) => r.name));
+console.log(reader.sort, reader.sortedBy);
+reader.close();
+```
+
+```text
+[ 'Apple', 'émile', 'file1', 'File2', 'file10' ]
+[ { column: 'name', nocase: true, natural: true } ] undefined
+```
+
+```csharp
+using Jazmin;
+
+using (var writer = JazminWriter.Create("names.jzm", [new JazminColumn("name", JazminType.String)]))
+{
+    foreach (var name in new[] { "file10", "File2", "émile", "file1", "Apple" }) writer.WriteValues(name);
+}
+JazminFile.Update("names.jzm", new JazminUpdate { Sort = [new JazminSortKey("name") { NoCase = true, Natural = true }] });
+
+using var reader = JazminReader.Open("names.jzm");
+Console.WriteLine(string.Join(", ", reader.Rows().Select(r => r["name"])));
+Console.WriteLine(string.Join(", ", reader.Sort!));
+```
+
+```text
+Apple, émile, file1, File2, file10
+name (nocase, natural)
+```
+
+- **`reader.sort`** (.NET `Sort`) gives the whole order. **`reader.sortedBy`** keeps only its leading plain keys (none
+  here, so `undefined`), the part every reader relies on, so releases 1.0 to 1.6 read such files correctly.
+- **Writers check rows against the order,** and appends, updates, compaction and re-sorts keep it.
+- **Filters still compare values exactly:** `{ name: 'apple' }` doesn't find `Apple`. Use `icontains` for that.
+- **Older writers** (1.0 to 1.6) that append to such a file drop the rest of the order; the rows stay in it.
+
+## Progress and Stop for rewrites (1.7.0)
+
+`write()`, `update()` and `compact()` take `onProgress` and `signal`, as reads do ([Progress and Stop on long
+reads](Reading-and-Querying#progress-and-stop-on-long-reads-170)). In .NET, `JazminUpdate`, `JazminWriteOptions` and
+`JazminFile.Compact(path, update)` take `Progress` (an `IProgress<JazminWriteProgress>`) and a `CancellationToken`.
+
+A rewrite reports `{ stage, done, total }` in up to three stages:
+
+| Stage | What `done` counts |
+|---|---|
+| `sort` | Rows put into a new sort order (only when the order changes) |
+| `write` | Rows written into the new file, after each chunk |
+| `indexes` | Indexes built at the end, for each table (`total`: the table's indexes) |
+
+```js
+import { compact, open, update, write } from '@smithsoft-studios/jazmin';
+
+const rows = Array.from({ length: 20_000 }, (_, i) => ({ id: i, account: `A${i % 50}` }));
+write('orders.jzm', rows, { columns: [{ name: 'id', type: 'int', index: ['sorted'] }, { name: 'account', type: 'string' }], sortedBy: ['id'] });
+
+const last = {};
+update('orders.jzm', { sortedBy: ['account', 'id'], onProgress: ({ stage, done, total }) => { last[stage] = `${done} of ${total}`; } });
+console.log(last);
+
+const stop = new AbortController();   // a Stop button would call stop.abort()
+try {
+  compact('orders.jzm', { signal: stop.signal, onProgress: ({ stage, done }) => { if (stage === 'write' && done >= 5000) stop.abort(); } });
+} catch (e) {
+  console.log('stopped:', e.name, '- the file is as it was, sorted by', open('orders.jzm').sortedBy);
+}
+```
+
+```text
+{ sort: '20000 of 20000', write: '20000 of 20000', indexes: '1 of 1' }
+stopped: AbortError - the file is as it was, sorted by [ 'account', 'id' ]
+```
+
+```csharp
+// fragment
+using var stop = new CancellationTokenSource();
+JazminFile.Update("orders.jzm", new JazminUpdate
+{
+    Key = key, SortedBy = ["account", "id"], CancellationToken = stop.Token,
+    Progress = new Progress<JazminWriteProgress>(p => ShowStep(p.Stage, p.Total is { } total ? (double)p.Done / total : null)),
+});
+```
+
+- **A stop leaves nothing half-done:** `write()` leaves no file, and `update()` and `compact()` leave the file as it
+  was, with no temporary file behind. A .NET writer stopped part-way deletes the file it created (on a stream, the
+  output is left incomplete).
+- **`total`** is the rows in the tables, or `null` for `write()` from a generator, whose length isn't known.
+- **In JavaScript a rewrite holds its thread** until it finishes, so stop it from `onProgress`, or from another thread
+  that sets a flag `onProgress` reads. In .NET, cancel the token from any thread.
 
 ## Is compacting worth it? `storage()` (1.6.0)
 

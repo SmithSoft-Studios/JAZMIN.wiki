@@ -196,5 +196,9 @@ The owner keeps full speed, and each person's open reads only their own part. On
 - **Changing a grant in a tool** (1.6.0): the owner's grant list also gives each key's extra file groups
   (`grants[i].files`, .NET `JazminGrantInfo.Files`). A new grant for a key replaces the old one whole, so copy them
   across to keep them.
+- **A password or 2FA as well as the key** (1.7.0): a column can be [masked](Masked-Columns), shown as `••••4821`
+  until the key holder unlocks it, and a stored file can be
+  [locked](Embedded-Files-and-Documents#locked-files-a-password-or-2fa-as-well-as-the-key-170). Both use the same
+  locks: a password, an unlock token from your key service, or both. A leaked access key alone then opens neither.
 - **Access that ends:** see [Time-Limited Access](Time-Limited-Access). **Records sent back by key holders:** see
   [Sending Records Back](Sending-Records-Back).
