@@ -285,6 +285,7 @@ library agrees: true
 | `await reader.count(filter, { signal, onProgress })` | The number of matching rows |
 | `await reader.columnArrays(filter, { select })` | Typed arrays per column |
 | `await reader.explain(filter, { analyze })` | The plan and, with `analyze`, what it read |
+| `await reader.estimate(filter, { offset })` (1.7.1) | What a read will cost before it runs: the same figures as the library's `estimate()` |
 | `await reader.readFile(path)` | An embedded file's bytes |
 | `await JazminBrowser.toJSON / toCSV / toXML(reader, { filter, select, offset, limit, shape, maxLength, signal, onProgress, ... })` | The libraries' export text (1.5.0); `maxLength` stops early, for previews |
 | `await JazminBrowser.exportBlob(reader, 'csv' \| 'json' \| 'xml', options)` | The export as a `Blob` to save, written in parts (1.5.0) |
