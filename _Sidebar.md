@@ -25,6 +25,7 @@
 - [Time-Limited Access](Time-Limited-Access)
 - [Sending Records Back](Sending-Records-Back)
 - [Security Model](Security-Model)
+- [Verified Publishers](Verified-Publishers)
 
 **Documents and apps**
 - [Embedded Files and Documents](Embedded-Files-and-Documents)
