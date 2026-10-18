@@ -1,10 +1,12 @@
 # Verified Publishers
 
-> **Coming in 1.8.0** (on `main`, not released yet). The libraries and the viewer trust only SmithSoft's roots, which
-> are built in before 1.8.0 is released. Until then every signed file shows as **signed by an unknown key**.
+> **Coming in 1.8.0** (on `main`, not released yet). Certified results rest on the roots SmithSoft publishes, which
+> are built into the libraries and the viewer before 1.8.0 is released. Until then every signed file shows as
+> **signed by an unknown key**.
 
-A file can carry a **publisher signature**: proof of which company or sole trader published it, checked against
-certificates SmithSoft issues after verifying who the publisher is. Anyone can check it, offline and free:
+To give every document a further layer of trust and security, a file can carry a **publisher signature**: proof of
+which company or sole trader published it, checked against certificates SmithSoft issues after verifying who the
+publisher is. A certified result can't be forged, and anyone can check it, offline and free:
 
 - **who** published it: the verified name, registration number, country and domain, and any co-signers;
 - that **not one byte changed** since it was signed;
