@@ -5,6 +5,7 @@ files. The **file format** has its own version: every 1.x release writes **forma
 
 | Release | Date | Format | Highlights |
 |---|---|---|---|
+| **1.7.2** | 2026-10-20 | 1.0 | Security fix (JavaScript): `grantAccess()` no longer widens a key it grants again (it dropped the key's expiry, online mode, label and file groups); if you re-granted keys with 1.7.1 or earlier, check them in `reader.access.grants`. A clear error for an owner key that isn't on the curve, in every library |
 | **1.7.1** | 2026-10-17 | 1.0 | Fixes (viewer): the npm package's viewer has its icons, manifest and offline files; page tabs follow `jazmin.navigate()`. `estimate()` in the browser reader |
 | 1.7.0 | 2026-10-16 | 1.0 | Long reads and rewrites report progress and can be stopped; `estimate()` before a read; reading last first (`reverse: true`); sort orders that ignore case or compare numbers by value; large rewrites in bounded memory; a smaller browser script in parts; in shared files, stored files locked behind a password or a key service's 2FA, and masked columns the viewer reveals one value at a time; `list: false` and actions by file group; documents that need the internet (`package.online`); document pages, shown as tabs (`package.pages`) |
 | 1.6.2 | 2026-10-15 | 1.0 | Fix (JavaScript): a sorted index on a column with more than about 8 million distinct values in no particular order ("Map maximum size exceeded") |
