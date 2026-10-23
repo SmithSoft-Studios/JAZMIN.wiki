@@ -197,7 +197,7 @@ Scanners such as Socket list what the npm package does. These are expected:
   than without. Only column names (as JSON strings) and integers go into the generated code; with code generation
   disabled, the reader falls back to building rows without it. The browser module generates no code.
 - **Environment variables:** only `LOCALAPPDATA` on Windows (where expiring keys keep their last-seen record) and, from
-  1.8.0, `JAZMIN_ALLOW_BROTLI` (above); the CLI also reads `JAZMIN_KEY` and `JAZMIN_PASSWORD`.
+  1.8.0, `JAZMIN_ALLOW_BROTLI` (above); the CLI also reads `JAZMIN_KEY`, `JAZMIN_PASSWORD` and `JAZMIN_UNLOCK_TOKEN`.
 - **File system:** `.jzm` files, lock files and last-seen records.
 - **No network requests,** except the browser module's `openUrl`, to the address it's given.
 

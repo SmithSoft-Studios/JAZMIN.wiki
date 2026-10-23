@@ -11,7 +11,8 @@ normally keep in a JSON array, a CSV file or a database export. A JAZMIN file (`
 - **Shareable in parts:** one file, many keys, each opening only its own rows and columns, with optional expiry.
 - **Convertible:** to and from JSON, CSV and XML in one call, including nested JSON and XML shapes.
 
-The same files are read and written by **JavaScript/TypeScript** (Node.js 22+, and browsers) and **.NET 10**.
+The same files are read and written by **JavaScript/TypeScript** (Node.js 22 and later; from 1.8.0 a release with the
+Brotli fix, see the packages table below; and browsers) and **.NET 10**.
 
 ```js
 import { JazminKey, open, write } from '@smithsoft-studios/jazmin';
