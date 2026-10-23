@@ -6,6 +6,7 @@ cursors. This page covers:
 - [Serving embedded files](#serving-embedded-files) (Node and ASP.NET Core)
 - [Rendering documents to PDF](#rendering-documents-to-pdf)
 - [Async reading and writing](#async-reading-and-writing)
+- [Readers kept open](#readers-kept-open-coming-in-180) (coming in 1.8.0)
 - [Servers with many requests](#servers-with-many-requests)
 
 ## Serving embedded files
@@ -249,10 +250,104 @@ public class StatementLine
   of 41 columns took 75 ms with `findBatchesAsync`, the same as `find`.
 - **One async query at a time per reader.** To read in parallel, open the file once per task: opening is cheap.
 
+## Readers kept open (coming in 1.8.0)
+
+A reader reads the version of the file it opened, however long it stays open. A dashboard, a published view, or a
+server with one encrypted file per tenant can keep its readers open and pick up new versions:
+
+```js
+import { JazminKey, JazminReaderCache, append, open, write } from '@smithsoft-studios/jazmin';
+
+const key = JazminKey.generate();
+write('sales.jzm', [{ id: 1, total: 100 }], { key });
+
+// A reader kept open: a dashboard, a published view
+let board = open('sales.jzm', { key });
+append('sales.jzm', { key, insert: [{ id: 2, total: 250 }] });
+console.log('changed:', board.changed());
+const latest = board.refresh();            // board itself when nothing changed
+if (latest !== board) {
+  board.close();                           // the old reader read its version until now
+  board = latest;
+}
+console.log(board.rowCount, 'rows; changed:', board.changed());
+board.close();
+
+// A cache of readers, one lease per request
+const readers = new JazminReaderCache({ max: 500 });   // one per process
+const total = () => {
+  const lease = readers.open('sales.jzm', { key });
+  try {
+    return [...lease.reader.rows()].reduce((sum, r) => sum + r.total, 0);
+  } finally {
+    lease.release();                       // the reader stays open for the next request
+  }
+};
+console.log(total(), total(), readers.size, 'reader cached');
+append('sales.jzm', { key, insert: [{ id: 3, total: 50 }] });
+console.log(total(), '- the cached reader was replaced by one of the new version');
+readers.close();
+```
+
+```text
+changed: true
+2 rows; changed: false
+350 350 1 reader cached
+400 - the cached reader was replaced by one of the new version
+```
+
+```csharp
+// fragment
+var readers = new JazminReaderCache(500);   // one per process; thread-safe
+List<JazminRow> Invoices(Tenant tenant, string customer)
+{
+    using var lease = readers.Open(tenant.File, new JazminReadOptions { Key = tenant.Key });
+    return lease.Reader.Find(JazminFilter.Eq("customer", customer)).ToList();
+}   // the lease is released (lease.Release() does the same); the reader stays open
+// on shutdown: readers.Dispose();
+```
+
+- **`changed()`** (.NET `Changed()`) says whether the file at the reader's path is no longer the version it opened: an
+  append, a file that `update()`, `compact()` or a key rotation replaced, a copy with another version put in its place
+  (a backup restore, a sync tool; even of the same size), or a file that is gone. It is cheap: it compares the file id,
+  the size, the last 44 bytes and the header section's checksum. Bytes left by an interrupted append are not a change.
+- **`refresh()`** (.NET `Refresh()`) returns a new reader of the new version, opened from the same path with the same
+  options, or the same reader when nothing changed. The old reader keeps working until you close it. A refresh that
+  fails (key revoked or expired, file damaged) throws what `open()` would and leaves the old reader untouched. Readers
+  opened from bytes or a stream refuse both with a validation error; `openAsync` readers know their path.
+- **`JazminReaderCache`** leases readers: an idle cached reader is checked with `changed()` and replaced when its file
+  changed; a reader in use is never closed or replaced under its user (another request gets a reader of its own); the
+  least recently used is closed first beyond `max` (default 100); an expired key is refused as `open()` refuses it.
+  `clear()` closes every cached reader, and `close()` (.NET `Dispose()`) does that and refuses further `open()`.
+- **Per key:** a reader is reused only for the same path, key, password, unlock token, table and priority, matched by
+  an HMAC under a random secret of the cache, so no key or password is kept as a map key.
+- **Locks are per request:** a reader whose lease opened a lock (`unlock()`) is closed when the lease is released, not
+  reused, so the next request never sees what that lock opened.
+- **Don't** close a leased reader yourself, or use it after `release()`.
+
+**What it saves** (1,000 tenant files of 500 rows, each with its own key, one row looked up per request; 5 runs each,
+medians; Windows 11, Node 24, .NET 10):
+
+| | Open the file per request | `JazminReaderCache` |
+|---|---:|---:|
+| Node: per request | 1.01 ms | **0.46 ms** |
+| Node: memory | RSS 87 MB | RSS 196 MB: about 73 KB per cached reader |
+| .NET: per request | 1.07 ms | **0.83 ms** |
+| .NET: memory | working set 50 MB | working set 107 MB: about 55 KB per cached reader |
+
+Cached readers let go of their last decoded chunk and read buffers between requests: 20 idle readers of 200,000-row
+files hold 0.2 MB instead of 6.4 MB in Node, and 1.9 MB instead of 13.7 MB in .NET, where cached readers also read
+without a 64 KB `FileStream` buffer. Cache only what you read often: memory grows by about `max` × the figure above,
+more for files with many chunks or indexes. No format change.
+
 ## Servers with many requests
 
-- **One reader per request, or a pool of readers.** Readers aren't thread-safe, but opening one reads only the catalog
-  (about 1–3 ms), and the OS caches the file.
+- **One reader per request, a pool of readers,** or from 1.8.0 a [`JazminReaderCache`](#readers-kept-open-coming-in-180).
+  Readers aren't thread-safe, but opening one reads only the catalog (about 1–3 ms), and the OS caches the file.
+- **Many small writes:** each `append()` flushes to disk twice, so from 1.8.0 let the group writer (`openWriter()`, .NET
+  `JazminFile.OpenWriter`) merge requests' rows into few appends: 100 callers adding a row each took 31 ms instead of
+  1,065 ms in Node. See
+  [Batch writes and transactions](Updating-Appending-and-Compacting#batch-writes-and-transactions-coming-in-180).
 - **Keep keys in memory, not in logs.** Fetch them from your secret manager at start-up; `JazminKey.parse` /
   `JazminKey.Parse` the `jzk1-...` text.
 - **Pick `priority: 'memory'`** (.NET `JazminPriority.Memory`) on small containers, or when many files are open at once:

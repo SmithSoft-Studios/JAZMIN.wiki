@@ -18,6 +18,7 @@ the chunks that can match, and in them only the columns you use.
 | | `reader.Query<T>(predicate)`, `reader.AsQueryable<T>()` | Typed objects through LINQ ([.NET Serializer and LINQ](DotNet-Serializer-and-LINQ)) |
 | `reader.findAsync()`, `openAsync()` | `reader.FindAsync()`, `JazminReader.OpenAsync()` | Non-blocking versions ([Server Side](Server-Side)) |
 | `reader.verify({ quick })` | `reader.Verify(quick)` | Every section checked, not only those a query reads (coming in 1.8.0, [Security Model](Security-Model#checking-a-whole-file-verify-coming-in-180)) |
+| `reader.changed()`, `reader.refresh()` | `reader.Changed()`, `reader.Refresh()` | Whether the file has a new version, and a reader of it (coming in 1.8.0, [Server Side](Server-Side#readers-kept-open-coming-in-180)) |
 | `reader.close()` | `reader.Dispose()` | Closes the file |
 
 Reader properties: `columns`, `metadata`, `rowCount`, `chunkCount`, `sortedBy`, `indexes`, `encrypted`, `writtenAt`,
@@ -439,7 +440,10 @@ time left can be worked out from the speed so far: `elapsed / done * (total - do
 - **Readers are not thread-safe.** Open one per thread or worker; opening is cheap (it reads the catalog).
 - **Open once, query many times.** The reader caches the index pages and statistics it has read.
 - **Closing:** `close()` in JavaScript, `using` / `Dispose()` in .NET. A reader over a `Buffer` or `byte[]` holds no
-  file handle.
+  file handle. Up to 1.7.2, disposing a .NET reader twice could close the file under its other tables' readers
+  ("Cannot access a closed file"); from 1.8.0 a reader lets go once, and a disposed reader's `OpenTable()` throws
+  `ObjectDisposedException`.
+- **A reader kept open** reads the version it opened. From 1.8.0, `changed()` and `refresh()` pick up a new one.
 - **Encrypted files** read at about the same speed as plain ones.
 - **A reader checks what it reads,** and refuses a part that changed. A part no query reads (an index you don't use,
   say) isn't checked; `reader.verify()` (coming in 1.8.0) checks them all.
