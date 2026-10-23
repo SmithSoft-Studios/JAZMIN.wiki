@@ -168,6 +168,27 @@ libraries) is part of the checks before a release.
 package's allowed `https://` origins), no storage and no access to the key; servers serve pages and SVG with a strict
 content security policy and a sandbox.
 
+### Brotli and CVE-2026-111497 (coming in 1.8.0)
+
+In October 2026 Node.js fixed an out-of-bounds write in its Brotli decoder (CVE-2026-111497). A JAZMIN file from
+someone else can hold Brotli-compressed sections built to reach that flaw: a plain file, a change file, a submission,
+or a file encrypted with the sender's own key. (Encryption with a key you hold is checked before anything is
+decompressed, so others can't forge those.) Node.js 22.23.4, 24.22.1 and 26.12.1 have the fix; 20.x and older, 23.x
+and 25.x never will.
+
+- **The JavaScript library refuses to decompress Brotli on a Node.js release without the fix,** with a validation
+  error that says to update. Set `JAZMIN_ALLOW_BROTLI=1` only if your build has the fix backported (some Linux
+  distributions keep the version number). Files written with deflate, the default, or no compression are not
+  affected. The package names the fixed releases as the Node.js it supports, so npm warns on others.
+- **Both libraries refuse change files and submissions that use Brotli** (`applyChanges` / `ApplyChanges`,
+  `fileSubmission` / `FileSubmission`), on every Node.js and .NET release, before anything is decompressed. People the
+  owner doesn't control write these, and JAZMIN never writes them with Brotli (browsers can't), so nothing legitimate
+  changes.
+- **Not affected:** the browser reader and the viewer, which don't decode Brotli. The .NET runtime bundles the Brotli
+  library too, and no .NET advisory had been published on 22 October 2026: keep .NET updated.
+- The other issues fixed in the same Node.js release don't touch the library, which makes no network connections.
+  Applications using it should still update Node.js.
+
 ## Package scanners
 
 Scanners such as Socket list what the npm package does. These are expected:
@@ -175,8 +196,8 @@ Scanners such as Socket list what the npm package does. These are expected:
 - **Code generation (`new Function`):** the Node reader builds each row with one generated object literal, 2–3× faster
   than without. Only column names (as JSON strings) and integers go into the generated code; with code generation
   disabled, the reader falls back to building rows without it. The browser module generates no code.
-- **Environment variables:** only `LOCALAPPDATA` on Windows (where expiring keys keep their last-seen record); the CLI
-  also reads `JAZMIN_KEY` and `JAZMIN_PASSWORD`.
+- **Environment variables:** only `LOCALAPPDATA` on Windows (where expiring keys keep their last-seen record) and, from
+  1.8.0, `JAZMIN_ALLOW_BROTLI` (above); the CLI also reads `JAZMIN_KEY` and `JAZMIN_PASSWORD`.
 - **File system:** `.jzm` files, lock files and last-seen records.
 - **No network requests,** except the browser module's `openUrl`, to the address it's given.
 

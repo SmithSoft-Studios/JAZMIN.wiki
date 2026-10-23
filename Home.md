@@ -85,7 +85,7 @@ foreach (var c in reader.Query<Customer>(c => c.Country == "ZA" && c.Balance > 1
 
 | Platform | Package | Install |
 |---|---|---|
-| Node.js 22+, TypeScript, browsers | [`@smithsoft-studios/jazmin`](https://www.npmjs.com/package/@smithsoft-studios/jazmin) | `npm install @smithsoft-studios/jazmin` |
+| Node.js 22+ (from 1.8.0: 22.23.4, 24.22.1 or 26.12.1 and later), TypeScript, browsers | [`@smithsoft-studios/jazmin`](https://www.npmjs.com/package/@smithsoft-studios/jazmin) | `npm install @smithsoft-studios/jazmin` |
 | .NET 10 | [`Jazmin`](https://www.nuget.org/packages/Jazmin) | `dotnet add package Jazmin` |
 | ASP.NET Core 10 | [`Jazmin.AspNetCore`](https://www.nuget.org/packages/Jazmin.AspNetCore) (New in 1.2) | `dotnet add package Jazmin.AspNetCore` |
 

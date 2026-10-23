@@ -86,7 +86,8 @@ inside it stays encrypted.
 **Limits:**
 
 - **Brotli sections can't be read:** browsers have no Brotli decompressor. Write files meant for browsers with deflate
-  (the default).
+  (the default). So the viewer and the browser reader are not affected by the flaw in the Node.js Brotli decoder
+  (CVE-2026-111497, [Security Model](Security-Model#brotli-and-cve-2026-111497-coming-in-180)).
 - **Expiry is weaker in a browser.** The viewer refuses an expired key and a clock set before the file's date, but keeps
   no last-seen record, because people can clear browser storage. Use online keys when expiry matters.
 - **Tested** in Chrome, Edge, Firefox and Safari, with phones (Safari on iPhone, Chrome on Android) checked by hand

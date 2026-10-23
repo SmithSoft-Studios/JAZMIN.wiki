@@ -208,7 +208,7 @@ Change such files with 1.7.
 
 | Library | Needs |
 |---|---|
-| `@smithsoft-studios/jazmin` | Node.js 22 or later; ES modules; no dependencies |
+| `@smithsoft-studios/jazmin` | Node.js 22 or later; from 1.8.0, Node.js 22.23.4, 24.22.1 or 26.12.1 or later (below); ES modules; no dependencies |
 | `@smithsoft-studios/jazmin/browser` | Chrome 103, Firefox 113, Safari 16.4 or later for compression; `https://` or `localhost` for encryption |
 | `Jazmin` | .NET 10; no third-party dependencies |
 | `Jazmin.AspNetCore` | ASP.NET Core 10 |

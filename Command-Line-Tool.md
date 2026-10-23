@@ -1,7 +1,7 @@
 # Command-Line Tool
 
 The npm package includes `jazmin`, a command-line tool for looking into, querying and converting files without writing
-code. It needs Node.js 22 or later.
+code. It needs Node.js 22 or later (from 1.8.0: 22.23.4, 24.22.1 or 26.12.1 or later).
 
 ```bash
 npx @smithsoft-studios/jazmin --help     # without installing

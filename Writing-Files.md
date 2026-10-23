@@ -160,7 +160,9 @@ brotli, 3 indexes, compactIndexes       808 KB  23x smaller than JSON
   `compactIndexes`, the same indexes take about 20 KB instead of 1.1 MB, because times and ids that follow each other
   are stored as small differences. Index only the columns you search on, and use `compactIndexes` once every reader
   is on 1.2.
-- **Brotli** saves another 30% for archives; it is slower to write, and the browser reader can't read it.
+- **Brotli** saves another 30% for archives; it is slower to write, and the browser reader can't read it. From 1.8.0
+  the JavaScript library reads it only on a Node.js release with the fix for CVE-2026-111497 (22.23.4, 24.22.1,
+  26.12.1 or later; [Security Model](Security-Model#brotli-and-cve-2026-111497-coming-in-180)).
 - **Even uncompressed, the file is several times smaller than JSON:** names are stored once and values in binary.
 
 ## The streaming writer
