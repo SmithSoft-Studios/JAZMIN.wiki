@@ -1,8 +1,10 @@
 # Verified Publishers
 
-> **Coming in 1.8.0** (on `main`, not released yet). Certified results rest on the roots SmithSoft publishes, which
-> are built into the libraries and the viewer before 1.8.0 is released. Until then every signed file shows as
-> **signed by an unknown key**.
+> **Coming in 1.8.0** (not released yet), **certified results from 1.8.1.** 1.8.0 checks signatures, but SmithSoft's
+> roots, on which a certified result rests, are built into the libraries and the viewer from 1.8.1. A 1.8.0 library
+> or viewer shows every signed file as **signed by an unknown key** (with no name), never certified: upgrade to 1.8.1
+> for that. Nothing can be made to look certified in the meantime, and that a file hasn't changed since it was signed
+> is checked in 1.8.0 already.
 
 To give every document a further layer of trust and security, a file can carry a **publisher signature**: proof of
 which company or sole trader published it, checked against certificates SmithSoft issues after verifying who the
@@ -43,7 +45,7 @@ In a browser: `await JazminBrowser.verifyPublisher(file, { password })` (`jazmin
 
 | `status` | Meaning | Show |
 |---|---|---|
-| `certified` | Signed by a publisher SmithSoft certified; nothing changed | The name, kind, code and facts |
+| `certified` | Signed by a publisher SmithSoft certified; nothing changed (from 1.8.1, which has the roots) | The name, kind, code and facts |
 | `signed` | Signed with a key no trusted root certifies | Only "signed by an unknown key". **Never a name**: anyone can write any name in their own certificate |
 | `withdrawn`, `superseded` | Validly signed, but taken back or replaced | That it was withdrawn or replaced |
 | `changed` | Changed after signing (`reason`: `digest` or `coverage`) | Not valid |
@@ -58,7 +60,8 @@ still verifies documents signed while it was valid. `checkedAt` says how fresh t
 ## What the viewer shows
 
 The viewer checks every file and shows the result in **a bar of its own**, above the document's tabs. These pictures
-are from a test build, so they say TEST; a SmithSoft-certified file shows the same bar in green without it.
+are from a test build, so they say TEST; from 1.8.1, a SmithSoft-certified file shows the same bar in green without
+it (the 1.8.0 viewer shows it as signed by an unknown key).
 
 ![Verified publisher](https://raw.githubusercontent.com/SmithSoft-Studios/JAZMIN/main/docs/images/publisher/verified-publisher.png)
 
@@ -87,6 +90,8 @@ are from a test build, so they say TEST; a SmithSoft-certified file shows the sa
 - **Readers of 1.0 to 1.7** read signed files as before: the signature block sits before the header, where they see
   unused bytes.
 - A signature adds about **5 KB** to a file.
+- **`reader.verify()`** (coming in 1.8.0) checks that a signed file is whole, signature block included, but not who
+  signed it: that is `verifyPublisher()`. See [Security Model](Security-Model#checking-a-whole-file-verify-coming-in-180).
 - **Test files**, signed under a test root that no release trusts, with the result each must give:
   `spec/fixtures/publisher` in the repository.
 - Specification: section 6.9 of the format; User Guide §26.
