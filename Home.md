@@ -64,11 +64,11 @@ foreach (var c in reader.Query<Customer>(c => c.Country == "ZA" && c.Balance > 1
 | Verified publishers (coming in 1.8.0; certified results from 1.8.1) | Who published a file, that it hasn't changed, and its signed facts, checked offline | [Verified Publishers](Verified-Publishers) |
 | Expiring access | Offline and online keys, unlock tokens | [Time-Limited Access](Time-Limited-Access) |
 | Records sent back | Submission keys, filing services | [Sending Records Back](Sending-Records-Back) |
-| Changing files | Update, upsert, delete, append, compact | [Updating, Appending and Compacting](Updating-Appending-and-Compacting) |
+| Changing files | Update, upsert, delete, append, compact; transactions and a group writer (coming in 1.8.0) | [Updating, Appending and Compacting](Updating-Appending-and-Compacting) |
 | Related data | Several tables in one file | [Several Tables](Several-Tables) |
 | Documents and attachments | Embedded files, templates, PDFs, locked files | [Embedded Files and Documents](Embedded-Files-and-Documents) |
 | Browsers | The viewer, the browser reader and writer | [Viewer and Browser](Viewer-and-Browser) |
-| Servers | Serving embedded files, rendering PDFs, async APIs | [Server Side](Server-Side) |
+| Servers | Serving embedded files, rendering PDFs, async APIs, a reader cache (coming in 1.8.0) | [Server Side](Server-Side) |
 | JSON, CSV, XML | Import and export, files of any size | [Converting JSON, CSV and XML](Converting-JSON-CSV-XML) |
 | Nested output | Export shapes, JSON Schema | [Export Shapes](Export-Shapes) |
 | Measured performance | Every benchmark, how to re-run it | [Performance and Benchmarks](Performance-and-Benchmarks) |
