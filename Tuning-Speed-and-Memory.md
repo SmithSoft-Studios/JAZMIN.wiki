@@ -19,9 +19,9 @@ written, and from asking only for what you need when it's read. This page is a c
 | `compactIndexes` once every reader is on 1.2 | Large indexes on ids and dates in files only 1.2+ reads |
 | `reverse: true` for the newest rows of a file sorted by time (1.7.0) | Counting the matches, then reading the last page |
 | `estimate()` before a query a person typed (1.7.0) | Running an unknown query on millions of rows without warning |
-| Many rows per `append()`, or `beginAppend()` / `openWriter()` to merge small changes (coming in 1.8.0) | One `append()` per row: each flushes to disk twice, so one row costs about as much as a thousand |
-| A `JazminReaderCache` for files read on many requests, such as one per tenant (coming in 1.8.0) | Opening the file on every request, or keeping readers open without `refresh()` |
-| `regroup: true` when a shared file's rows arrive with partitions mixed (coming in 1.8.0) | A chunk of nearly every row: 43,835 chunks for 50,000 rows of 8 cities |
+| Many rows per `append()`, or `beginAppend()` / `openWriter()` to merge small changes (new in 1.8.0) | One `append()` per row: each flushes to disk twice, so one row costs about as much as a thousand |
+| A `JazminReaderCache` for files read on many requests, such as one per tenant (new in 1.8.0) | Opening the file on every request, or keeping readers open without `refresh()` |
+| `regroup: true` when a shared file's rows arrive with partitions mixed (new in 1.8.0) | A chunk of nearly every row: 43,835 chunks for 50,000 rows of 8 cities |
 
 ## Let the file tell you: `advise()`
 
@@ -179,7 +179,7 @@ Large rewrites need room in the temp folder for these files. Nothing changes for
 **Open once, query many times.** Opening reads only the catalog; statistics load per column on demand, and index pages
 are cached (up to 8 per index). From 1.8.0 a file's chunk directories also load when a query first needs them, so
 opening stays fast after hundreds of appends, and a reader kept open can pick up a new version with `refresh()`
-([Server Side](Server-Side#readers-kept-open-coming-in-180)).
+([Server Side](Server-Side#readers-kept-open-new-in-180)).
 
 ```csharp
 using var reader = JazminReader.Open("statements.jzm");

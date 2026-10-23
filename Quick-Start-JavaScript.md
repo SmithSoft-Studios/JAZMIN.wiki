@@ -3,7 +3,7 @@
 From nothing to an encrypted, indexed file you can query, in about five minutes.
 
 **You need:** Node.js 22 or later; from 1.8.0, Node.js 22.23.4, 24.22.1 or 26.12.1 or later, which fix a flaw in the
-Brotli decoder ([Security Model](Security-Model#brotli-and-cve-2026-111497-coming-in-180)). The package has no
+Brotli decoder ([Security Model](Security-Model#brotli-and-cve-2026-111497-new-in-180)). The package has no
 dependencies of its own.
 
 ```bash

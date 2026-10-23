@@ -52,7 +52,7 @@ An access-controlled file has an **owner key** and **access keys**:
 | In an encrypted file | Protected? |
 |---|---|
 | Row values, column names and types, metadata, indexes, embedded files and their names | ✔ encrypted and authenticated |
-| Any change to the bytes | ✔ detected when that part is read; in every part with `verify()` (coming in 1.8.0, below) |
+| Any change to the bytes | ✔ detected when that part is read; in every part with `verify()` (new in 1.8.0, below) |
 | A wrong key | ✔ refused (*Decryption failed*), never misread |
 | A plain file passed off as encrypted (downgrade) | ✔ refused when a key is given (*A key was supplied but the file is not encrypted*) |
 | The total size, number and sizes of sections | ✘ visible |
@@ -64,7 +64,7 @@ counts of restricted groups; file metadata; the number of partitions (as opaque 
 settings (entry page and title); the ids of deleted rows. **Don't put secrets in metadata or default-group column
 names.**
 
-## Checking a whole file: `verify()` (coming in 1.8.0)
+## Checking a whole file: `verify()` (new in 1.8.0)
 
 A reader checks each part of a file (a chunk, an index page) when it reads it, and refuses a part that changed. It
 doesn't check parts it never reads, so a file you received can open and answer queries even though a byte in an index
@@ -168,7 +168,7 @@ libraries) is part of the checks before a release.
 package's allowed `https://` origins), no storage and no access to the key; servers serve pages and SVG with a strict
 content security policy and a sandbox.
 
-### Brotli and CVE-2026-111497 (coming in 1.8.0)
+### Brotli and CVE-2026-111497 (new in 1.8.0)
 
 In October 2026 Node.js fixed an out-of-bounds write in its Brotli decoder (CVE-2026-111497). A JAZMIN file from
 someone else can hold Brotli-compressed sections built to reach that flaw: a plain file, a change file, a submission,

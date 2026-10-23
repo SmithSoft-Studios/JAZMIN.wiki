@@ -156,12 +156,12 @@ JazminAppendResult { RowCount = 982, Inserted = 1, Updated = 0, Deleted = 0, App
   rows must sort after the existing ones, and that includes upserts, because the new version of a row is written at
   the end. If you correct older rows often, index the key column instead of declaring `sortedBy`, or correct them with
   `update()`.
-- **Upserts: the last row for a key wins** (coming in 1.8.0). When one call's `upsert` gives a key more than once, only
+- **Upserts: the last row for a key wins** (new in 1.8.0). When one call's `upsert` gives a key more than once, only
   the last row for it is stored, as if the rows were upserted one after another; `inserted` and `rowCount` count it
   once. In a sorted file only that last row has to sort after the existing rows. `update()` already did this; up to
   1.7.2, `append()` stored every row. **A file written then keeps those duplicate rows,** also after `compact()`,
   until that key is upserted again, which replaces them all with one row.
-- **Upsert keys** (coming in 1.8.0):
+- **Upsert keys** (new in 1.8.0):
   - **Decimal keys** match by value whatever their scale (`'1.5'` and `'1.50'`), as in `update()` and .NET. In
     JavaScript an append's upsert by a decimal key failed before, with "Do not know how to serialize a BigInt".
   - **An empty key** (`id: null`) in an append's upsert by one key column replaces the file's rows with an empty key,
@@ -171,9 +171,9 @@ JazminAppendResult { RowCount = 982, Inserted = 1, Updated = 0, Deleted = 0, App
     `-Infinity` were one key.
 - **One writer at a time.** `append`, `update` and `compact` take a lock file (`invoices.jzm.lock`). A second writer
   gets *"Another writer is changing ..."*. If a writer process was killed, delete the stale lock file. To write many
-  small changes, [batch them](#batch-writes-and-transactions-coming-in-180).
+  small changes, [batch them](#batch-writes-and-transactions-new-in-180).
 - **Readers see the version they opened,** on Windows too. Open a new reader to see the changes, or, from 1.8.0, ask an
-  open reader with `changed()` and `refresh()` ([Server Side](Server-Side#readers-kept-open-coming-in-180)).
+  open reader with `changed()` and `refresh()` ([Server Side](Server-Side#readers-kept-open-new-in-180)).
   - On Windows, a program holding the file without allowing renames (some editors and backup tools) blocks a rewrite
     with a clear error; the original is untouched.
   - Node on Windows replaces an open file in two quick steps, so for an instant the name is missing; .NET does it in
@@ -198,7 +198,7 @@ their space until `compact()`.
 **Pick an `autoCompact` threshold** that suits how often you append and delete: `{ appends: 100 }` keeps both in check
 for most uses, and `{ deletedRatio: 0.25 }` compacts when a quarter of the rows are dead.
 
-**Opening after many appends** (coming in 1.8.0). Each append adds a chunk directory. Up to 1.7.2 a reader read them
+**Opening after many appends** (new in 1.8.0). Each append adds a chunk directory. Up to 1.7.2 a reader read them
 all when it opened the file; from 1.8.0 it reads them when a query first needs them, so opening, and an append (which
 opens the file first), cost little more after hundreds of appends than after none. On an encrypted file of 200,000
 rows with sorted and trigram indexes, after 400 one-row appends (Windows, Node.js 24 and .NET 10, median of 5 runs):
@@ -220,7 +220,7 @@ rows with sorted and trigram indexes, after 400 one-row appends (Windows, Node.j
 - The browser reader and the viewer do the same for files that aren't shared: see
   [Viewer and Browser](Viewer-and-Browser#the-browser-reader). No format change.
 
-## Batch writes and transactions (coming in 1.8.0)
+## Batch writes and transactions (new in 1.8.0)
 
 Every `append()` flushes to disk twice, whatever its size, so that a crash leaves either the old version or the new
 one. On most disks that is most of an append's cost: one row costs about as much as a thousand. So batch: give one
@@ -511,4 +511,4 @@ var s = r.Storage();   // FileBytes, UsedBytes, UnusedBytes, DeletedRows, Delete
 
 Regrouping needs a file without `sortedBy`, or one sorted by the partition column first. `reader.advise()` suggests it
 when partitions are spread out. From 1.8.0 a new file can be written that way from the start, with `write()`'s
-`regroup: true` ([Access Control](Access-Control#rows-that-arrive-mixed-regroup-coming-in-180)).
+`regroup: true` ([Access Control](Access-Control#rows-that-arrive-mixed-regroup-new-in-180)).

@@ -97,7 +97,7 @@ Row 0: column 'id' is not nullable
 | `key` or `password` / `Key` or `Password` | none | Encrypt the file ([Encryption and Keys](Encryption-and-Keys)) |
 | `kdfIterations` / `KdfIterations` | 600,000 | PBKDF2 iterations for passwords |
 | `access` / `Access` | none | One file, many keys ([Access Control](Access-Control)) |
-| `regroup` / `Regroup` | off | Shared files whose rows arrive with partitions mixed: each partition's rows stored together, so the stored order differs from the input (coming in 1.8.0; [Access Control](Access-Control#rows-that-arrive-mixed-regroup-coming-in-180)) |
+| `regroup` / `Regroup` | off | Shared files whose rows arrive with partitions mixed: each partition's rows stored together, so the stored order differs from the input (new in 1.8.0; [Access Control](Access-Control#rows-that-arrive-mixed-regroup-new-in-180)) |
 | `tables` / `Tables` | one table | Several tables in one file ([Several Tables](Several-Tables)) |
 | `files`, `package` / `Files`, `Package` | none | Embedded files and documents ([Embedded Files and Documents](Embedded-Files-and-Documents)) |
 | `locks` / `Locks` | none | Shared files: passwords or 2FA for stored files and masked columns (1.7.0; [locked files](Embedded-Files-and-Documents#locked-files-a-password-or-2fa-as-well-as-the-key-170), [Masked Columns](Masked-Columns)) |
@@ -162,7 +162,7 @@ brotli, 3 indexes, compactIndexes       808 KB  23x smaller than JSON
   is on 1.2.
 - **Brotli** saves another 30% for archives; it is slower to write, and the browser reader can't read it. From 1.8.0
   the JavaScript library reads it only on a Node.js release with the fix for CVE-2026-111497 (22.23.4, 24.22.1,
-  26.12.1 or later; [Security Model](Security-Model#brotli-and-cve-2026-111497-coming-in-180)).
+  26.12.1 or later; [Security Model](Security-Model#brotli-and-cve-2026-111497-new-in-180)).
 - **Even uncompressed, the file is several times smaller than JSON:** names are stored once and values in binary.
 
 ## The streaming writer

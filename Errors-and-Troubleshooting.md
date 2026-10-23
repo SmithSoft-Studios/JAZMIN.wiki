@@ -11,7 +11,7 @@ Every error says what went wrong in plain words, and names the row, column, sect
 | `JazminAccessExpiredError` (a key error) | `JazminAccessExpiredException` | The key's access period has ended, or the clock looks set back |
 | `JazminUnlockRequiredError` (a key error) | `JazminUnlockRequiredException` | An online key needs an unlock token: it carries `fileId` and `keyId` for your key service |
 | `JazminFormatError` | `JazminFormatException` | Not a JAZMIN file, truncated, damaged, or an unsupported version or feature |
-| `JazminBrowser.JazminFileChangedError` (browser reader, coming in 1.8.0) | | The file changed on disk since the browser opened it: open it again |
+| `JazminBrowser.JazminFileChangedError` (browser reader, new in 1.8.0) | | The file changed on disk since the browser opened it: open it again |
 | `JazminError` | `JazminException` | The base of all of the above |
 
 ```js
@@ -122,17 +122,17 @@ change with an access key: JazminKeyError: Only the file owner's master key can 
 | *This file uses a pre-release JAZMIN draft format* | Written by a version before 1.0 | Write it again from its source data |
 | *This file needs the 'x' feature, which this JAZMIN reader does not support* | Written by a newer JAZMIN with a feature this reader lacks (for example `index-deltas`) | Upgrade JAZMIN, or have the writer turn the feature off |
 
-**Coming in 1.8.0:**
+**New in 1.8.0:**
 
 | Message | Cause | Fix |
 |---|---|---|
-| *This file has Brotli sections, and the Brotli decoder of Node.js x has a security flaw (CVE-2026-111497) ...* | Reading a Brotli-compressed file in JavaScript on a Node.js release without the fix | Update Node.js to 22.23.4, 24.22.1 or 26.12.1 or later. Set `JAZMIN_ALLOW_BROTLI=1` only if your build has the fix backported ([Security Model](Security-Model#brotli-and-cve-2026-111497-coming-in-180)) |
+| *This file has Brotli sections, and the Brotli decoder of Node.js x has a security flaw (CVE-2026-111497) ...* | Reading a Brotli-compressed file in JavaScript on a Node.js release without the fix | Update Node.js to 22.23.4, 24.22.1 or 26.12.1 or later. Set `JAZMIN_ALLOW_BROTLI=1` only if your build has the fix backported ([Security Model](Security-Model#brotli-and-cve-2026-111497-new-in-180)) |
 | *Section '...' is compressed with Brotli, which change files and submissions never use ...* (from `fileSubmission`: *The batch is not a readable .jzm file: ...*) | A change file or an upload with Brotli sections, which JAZMIN never writes | Refused by design: the sender should send it again from a JAZMIN app or library |
-| *Section '...' does not match the owner's signature*, *... failed its authentication check - the file was modified*, *... lies outside the file*, *The preamble or trailer has values the format does not allow - the file was modified* | `verify()` or `jazmin check` found a changed section or value | Get the file again from its source ([Security Model](Security-Model#checking-a-whole-file-verify-coming-in-180)) |
+| *Section '...' does not match the owner's signature*, *... failed its authentication check - the file was modified*, *... lies outside the file*, *The preamble or trailer has values the format does not allow - the file was modified* | `verify()` or `jazmin check` found a changed section or value | Get the file again from its source ([Security Model](Security-Model#checking-a-whole-file-verify-new-in-180)) |
 | *N bytes are not part of the file, which was never appended to - the file was modified* | `verify()`: bytes outside every section in a file never appended to | Get the file again from its source |
 | *The file ends in an append that did not finish, or whose end was changed: this reader opened the version before it ...* | `verify()` on a file whose last append didn't finish | `compact()` keeps the version the reader opened and removes the rest |
 | *A shared file is checked whole with its owner key* | `verify()` on a shared file with an access key | Check it with the owner key |
-| *In this transaction, call 2 (delete) matches a row that call 1 (insert) adds: ... Commit the calls separately* | A transaction call that would need to see a row an earlier call adds | Commit the calls in separate transactions, or use `openWriter()`, which starts a new append there ([Batch writes](Updating-Appending-and-Compacting#batch-writes-and-transactions-coming-in-180)) |
+| *In this transaction, call 2 (delete) matches a row that call 1 (insert) adds: ... Commit the calls separately* | A transaction call that would need to see a row an earlier call adds | Commit the calls in separate transactions, or use `openWriter()`, which starts a new append there ([Batch writes](Updating-Appending-and-Compacting#batch-writes-and-transactions-new-in-180)) |
 | *This transaction is already committed: begin a new one*, *This transaction failed to commit and has ended: begin a new one* | A call on a transaction that has ended | Begin a new transaction |
 | *openWriter: '...' changes the file as a whole, and every batch would write it again; use append() or beginAppend() for it* | `metadata`, `grant`, files, `package`, shapes, `locks` or `columns` given to the group writer | Use `append()` or a transaction for those |
 | *changed() needs a reader opened from a file path, not from bytes* (and `refresh()`) | A reader opened from bytes or a stream has no path to check | Open the reader from its path |

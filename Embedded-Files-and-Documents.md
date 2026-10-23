@@ -576,9 +576,9 @@ task 2 held: owner was null, wanted Ann, now Ben
 - **In .NET:** `JazminPackage.Edit`, `JazminFile.WriteChanges` and `JazminFile.ApplyChanges`, with the same change
   files.
 - **Brotli:** from 1.8.0, `applyChanges` refuses a change file with Brotli-compressed sections, which JAZMIN never
-  writes ([Security Model](Security-Model#brotli-and-cve-2026-111497-coming-in-180)).
+  writes ([Security Model](Security-Model#brotli-and-cve-2026-111497-new-in-180)).
 
-### Different keys, different changes (coming in 1.8.0)
+### Different keys, different changes (new in 1.8.0)
 
 `package.edit` says what the document may change for **every** key that sees the rows. When people do different jobs
 on the same table (a doctor acknowledges a result, infection control only adds a note), give a key a **limit** with

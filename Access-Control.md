@@ -180,7 +180,7 @@ The owner keeps full speed, and each person's open reads only their own part. On
 - **Only the owner uses indexes,** because an index would reveal every partition's values. Access keys don't need
   them: their own rows are found directly, and chunk statistics still skip chunks within them.
 
-## Rows that arrive mixed: `regroup` (coming in 1.8.0)
+## Rows that arrive mixed: `regroup` (new in 1.8.0)
 
 A chunk holds one partition, so rows that come in the order they happened (each city's sales in turn, say) make a
 chunk of nearly every row. `write()` with `regroup: true` (.NET `JazminWriteOptions.Regroup`) stores each partition's

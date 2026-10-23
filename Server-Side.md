@@ -6,7 +6,7 @@ cursors. This page covers:
 - [Serving embedded files](#serving-embedded-files) (Node and ASP.NET Core)
 - [Rendering documents to PDF](#rendering-documents-to-pdf)
 - [Async reading and writing](#async-reading-and-writing)
-- [Readers kept open](#readers-kept-open-coming-in-180) (coming in 1.8.0)
+- [Readers kept open](#readers-kept-open-new-in-180) (new in 1.8.0)
 - [Servers with many requests](#servers-with-many-requests)
 
 ## Serving embedded files
@@ -250,7 +250,7 @@ public class StatementLine
   of 41 columns took 75 ms with `findBatchesAsync`, the same as `find`.
 - **One async query at a time per reader.** To read in parallel, open the file once per task: opening is cheap.
 
-## Readers kept open (coming in 1.8.0)
+## Readers kept open (new in 1.8.0)
 
 A reader reads the version of the file it opened, however long it stays open. A dashboard, a published view, or a
 server with one encrypted file per tenant can keep its readers open and pick up new versions:
@@ -342,12 +342,12 @@ more for files with many chunks or indexes. No format change.
 
 ## Servers with many requests
 
-- **One reader per request, a pool of readers,** or from 1.8.0 a [`JazminReaderCache`](#readers-kept-open-coming-in-180).
+- **One reader per request, a pool of readers,** or from 1.8.0 a [`JazminReaderCache`](#readers-kept-open-new-in-180).
   Readers aren't thread-safe, but opening one reads only the catalog (about 1–3 ms), and the OS caches the file.
 - **Many small writes:** each `append()` flushes to disk twice, so from 1.8.0 let the group writer (`openWriter()`, .NET
   `JazminFile.OpenWriter`) merge requests' rows into few appends: 100 callers adding a row each took 31 ms instead of
   1,065 ms in Node. See
-  [Batch writes and transactions](Updating-Appending-and-Compacting#batch-writes-and-transactions-coming-in-180).
+  [Batch writes and transactions](Updating-Appending-and-Compacting#batch-writes-and-transactions-new-in-180).
 - **Keep keys in memory, not in logs.** Fetch them from your secret manager at start-up; `JazminKey.parse` /
   `JazminKey.Parse` the `jzk1-...` text.
 - **Pick `priority: 'memory'`** (.NET `JazminPriority.Memory`) on small containers, or when many files are open at once:

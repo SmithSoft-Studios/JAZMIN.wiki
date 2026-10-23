@@ -7,7 +7,7 @@ warm-up run applied to every contender alike.
 **Contents:** [Headline numbers](#headline-numbers) · [Wide tables](#wide-tables-1000000-rows--300-columns) ·
 [One large file, section by section](#one-large-file-section-by-section) · [Queries](#queries-paging-counting-and-index-choice) ·
 [Shared files](#shared-files) · [LINQ](#linq-asqueryable) · [Memory and priority](#memory-and-priority) ·
-[Conversion](#conversion) · [Coming in 1.8.0](#coming-in-180) · [Re-run them](#re-run-the-benchmarks) · [Measure your own data](#measure-your-own-data)
+[Conversion](#conversion) · [New in 1.8.0](#new-in-180) · [Re-run them](#re-run-the-benchmarks) · [Measure your own data](#measure-your-own-data)
 
 ## Headline numbers
 
@@ -362,9 +362,9 @@ SQLite needs almost no memory for a query: it reads its file a page at a time th
   - Node: `npm install` then `npm run bench` in `js/bench/formats`;
   - .NET: `dotnet run -c Release --project bench/Jazmin.FormatBenchmarks` in `dotnet/`.
 
-## Coming in 1.8.0
+## New in 1.8.0
 
-Measured for the next release (Node 24 and .NET 10), against 1.7.2 or the step before. Each line names its runs; the
+Measured for 1.8.0 (Node 24 and .NET 10), against 1.7.2 or the step before. Each line names its runs; the
 full setups are in the repository's CHANGELOG and User Guide.
 
 **Opening after many appends** (an encrypted file of 200,000 rows with sorted and trigram indexes, after 400 one-row
@@ -381,22 +381,22 @@ appends; Windows, median of 5 runs, before and after interleaved):
 
 **Many small writes** (100 callers each adding one row to a 10,000-row file; median of 5 runs): one append per caller
 1,065 ms in JavaScript and 1,905 ms in .NET; through the group writer 31 ms and 32 ms, in 1 and 2 appends
-([Batch writes](Updating-Appending-and-Compacting#batch-writes-and-transactions-coming-in-180)).
+([Batch writes](Updating-Appending-and-Compacting#batch-writes-and-transactions-new-in-180)).
 
 **Readers kept open** (1,000 tenant files of 500 rows, each with its own key, one row looked up per request; 5 runs
 each, medians): opening the file per request 1.01 ms (Node) and 1.07 ms (.NET); with `JazminReaderCache` 0.46 ms and
-0.83 ms, holding about 73 KB and 55 KB per cached reader ([Server Side](Server-Side#readers-kept-open-coming-in-180)).
+0.83 ms, holding about 73 KB and 55 KB per cached reader ([Server Side](Server-Side#readers-kept-open-new-in-180)).
 `changed()` on a file with 64 MB left by an unfinished append: 91–104 → 0.8–1.3 ms per cache open in Node, 37–47 →
 0.3–0.6 ms in .NET.
 
 **Checking a whole file, `verify()`** (five runs each, each in its own process): a 17 MB encrypted file of 200,000
 rows, 66–118 ms in Node against 243–433 ms to read every row; a 2.7 MB one in .NET, 16–27 ms. The quick check of a
 plain 2.3 MB file: 27 → 3.6 ms (Node), 22 → 4.5 ms (.NET)
-([Security Model](Security-Model#checking-a-whole-file-verify-coming-in-180)).
+([Security Model](Security-Model#checking-a-whole-file-verify-new-in-180)).
 
 **Writing a shared file with partitions mixed** (50,000 rows of 8 cities in random order, three runs each): 12.3–20.7 s
 and 462–467 MB in Node as given, 0.34–0.41 s and 136 MB with `regroup`; 11.90 MB in 43,835 chunks against 0.46 MB in 16
-([Access Control](Access-Control#rows-that-arrive-mixed-regroup-coming-in-180)).
+([Access Control](Access-Control#rows-that-arrive-mixed-regroup-new-in-180)).
 
 **Less memory:**
 
@@ -442,8 +442,8 @@ From a clone of [the repository](https://github.com/SmithSoft-Studios/JAZMIN):
 | Changing indexes, the sort order and tables; `set` (1.6.0) | `npm run bench:layout` | |
 | Checking links between tables (1.6.0) | `npm run bench:links` | |
 | A key spanning many partitions, in the browser reader and the viewer | `npm run bench:partitions` (`--chrome` for the viewer) | |
-| Many small writes: one append each, or the group writer (coming in 1.8.0) | `node bench/group-commit.mjs` | |
-| One file per tenant: open per request, or `JazminReaderCache` (coming in 1.8.0) | `node bench/tenants.mjs --mode open\|cache` | `... -- tenants open\|cache` |
+| Many small writes: one append each, or the group writer (new in 1.8.0) | `node bench/group-commit.mjs` | |
+| One file per tenant: open per request, or `JazminReaderCache` (new in 1.8.0) | `node bench/tenants.mjs --mode open\|cache` | `... -- tenants open\|cache` |
 
 Each measurement runs in its own process and reports time and peak memory. Run .NET benchmarks with `-c Release`;
 debug builds are several times slower.

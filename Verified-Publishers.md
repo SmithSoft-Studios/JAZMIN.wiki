@@ -1,6 +1,6 @@
 # Verified Publishers
 
-> **Coming in 1.8.0** (not released yet), **certified results from 1.8.1.** 1.8.0 checks signatures, but SmithSoft's
+> **New in 1.8.0, certified results from 1.8.1.** 1.8.0 checks signatures, but SmithSoft's
 > roots, on which a certified result rests, are built into the libraries and the viewer from 1.8.1. A 1.8.0 library
 > or viewer shows every signed file as **signed by an unknown key** (with no name), never certified: upgrade to 1.8.1
 > for that. Nothing can be made to look certified in the meantime, and that a file hasn't changed since it was signed
@@ -90,8 +90,8 @@ it (the 1.8.0 viewer shows it as signed by an unknown key).
 - **Readers of 1.0 to 1.7** read signed files as before: the signature block sits before the header, where they see
   unused bytes.
 - A signature adds about **5 KB** to a file.
-- **`reader.verify()`** (coming in 1.8.0) checks that a signed file is whole, signature block included, but not who
-  signed it: that is `verifyPublisher()`. See [Security Model](Security-Model#checking-a-whole-file-verify-coming-in-180).
+- **`reader.verify()`** (new in 1.8.0) checks that a signed file is whole, signature block included, but not who
+  signed it: that is `verifyPublisher()`. See [Security Model](Security-Model#checking-a-whole-file-verify-new-in-180).
 - **Test files**, signed under a test root that no release trusts, with the result each must give:
   `spec/fixtures/publisher` in the repository.
 - Specification: section 6.9 of the format; User Guide §26.

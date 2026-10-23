@@ -18,8 +18,8 @@ npm install -g @smithsoft-studios/jazmin # or install it: then just `jazmin --he
 | `jazmin convert <input> <output>` | JSON, JSON Lines, CSV or XML to `.jzm` (`--sorted-by a,b`), or `.jzm` to JSON, CSV or XML (`--filter`) |
 | `jazmin keygen [--access]` | A new key or, with `--access`, an access key issued from the owner key |
 | `jazmin script <file.jzm> [<file.js>] [--name <name>]` | The file as a script (default: `<file.jzm>.js` beside it), which a page opened from disk opens with `JazminBrowser.openScript()` ([Viewer and Browser](Viewer-and-Browser#small-files-with-no-choosing-the-file-as-a-script)). Needs no key: the file inside stays encrypted. **New in 1.5.0** |
-| `jazmin verify <file>... [--key <key> \| --password <text>] [--revocation-list <file>] [--json]` | Who published a file, that it hasn't changed, its document code and signed facts: details for one file, a line each and a summary for several. Exit code 0 only for a certified file, 1 for anything else, 2 for a wrong command line. Takes no option that adds a trusted root. **Coming in 1.8.0**; certified results from 1.8.1, which has SmithSoft's roots (1.8.0 shows every signed file as signed by an unknown key, exit code 1). See [Verified Publishers](Verified-Publishers) |
-| `jazmin check <file> [--quick] [--json]` | That not one section changed or was damaged: every section, not only those a query reads. `--quick` checks a plain file without decompressing it, and says what it left out. Exit code 0 unchanged, 1 changed or damaged (the section is named) or a wrong key, 2 a wrong command line or an encrypted file without a key. **Coming in 1.8.0**; see [below](#checking-a-whole-file-coming-in-180) |
+| `jazmin verify <file>... [--key <key> \| --password <text>] [--revocation-list <file>] [--json]` | Who published a file, that it hasn't changed, its document code and signed facts: details for one file, a line each and a summary for several. Exit code 0 only for a certified file, 1 for anything else, 2 for a wrong command line. Takes no option that adds a trusted root. **New in 1.8.0**; certified results from 1.8.1, which has SmithSoft's roots (1.8.0 shows every signed file as signed by an unknown key, exit code 1). See [Verified Publishers](Verified-Publishers) |
+| `jazmin check <file> [--quick] [--json]` | That not one section changed or was damaged: every section, not only those a query reads. `--quick` checks a plain file without decompressing it, and says what it left out. Exit code 0 unchanged, 1 changed or damaged (the section is named) or a wrong key, 2 a wrong command line or an encrypted file without a key. **New in 1.8.0**; see [below](#checking-a-whole-file-new-in-180) |
 
 Every command takes `--help`, and `--table <name>` picks a table in a file with several.
 
@@ -141,7 +141,7 @@ ACC-042,2026-01-01T10:00:00Z,100,card
 ACC-042,2026-01-02T10:00:00Z,100.25,card
 ```
 
-## Checking a whole file (coming in 1.8.0)
+## Checking a whole file (new in 1.8.0)
 
 A query checks only the parts it reads. `jazmin check` checks every section of the file's current version: in a shared
 file against the owner's signature (with the owner key), in an encrypted file by each section's authentication tag,
@@ -157,7 +157,7 @@ Quick check: compressed sections were not decompressed, so a changed length in t
 ```
 
 `--json` prints `{ checkedBy, sections, bytes, unusedBytes, publisherBytes }`. In code it is `reader.verify()`: see
-[Security Model](Security-Model#checking-a-whole-file-verify-coming-in-180). Who signed a file is `jazmin verify`'s
+[Security Model](Security-Model#checking-a-whole-file-verify-new-in-180). Who signed a file is `jazmin verify`'s
 question, not this one's.
 
 ## Access keys from the command line

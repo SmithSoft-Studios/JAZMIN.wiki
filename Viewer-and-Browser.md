@@ -83,7 +83,7 @@ inside it stays encrypted.
   time they are used (Save as HTML and `portableHtml` put them inline). A file with no saved shapes needs only the
   187 KB core, not the 328 KB full script.
 
-**Coming in 1.8.0:**
+**New in 1.8.0:**
 
 - **Who published a file** shows in a bar of its own: see [Verified Publishers](Verified-Publishers#what-the-viewer-shows)
   (certified results from 1.8.1).
@@ -99,13 +99,13 @@ inside it stays encrypted.
   first page took 0.29–0.36 s instead of 2.1–2.2 s, and a filter was counted in 0.56–0.66 s instead of 3.3–3.8 s,
   with the same memory held (`npm run bench:partitions`).
 - **Documents that change their data** offer a key only what its grant's limit allows: see
-  [Different keys, different changes](Embedded-Files-and-Documents#different-keys-different-changes-coming-in-180).
+  [Different keys, different changes](Embedded-Files-and-Documents#different-keys-different-changes-new-in-180).
 
 **Limits:**
 
 - **Brotli sections can't be read:** browsers have no Brotli decompressor. Write files meant for browsers with deflate
   (the default). So the viewer and the browser reader are not affected by the flaw in the Node.js Brotli decoder
-  (CVE-2026-111497, [Security Model](Security-Model#brotli-and-cve-2026-111497-coming-in-180)).
+  (CVE-2026-111497, [Security Model](Security-Model#brotli-and-cve-2026-111497-new-in-180)).
 - **Expiry is weaker in a browser.** The viewer refuses an expired key and a clock set before the file's date, but keeps
   no last-seen record, because people can clear browser storage. Use online keys when expiry matters.
 - **Tested** in Chrome, Edge, Firefox and Safari, with phones (Safari on iPhone, Chrome on Android) checked by hand
@@ -357,7 +357,7 @@ The contract
 [ { name: 'Pieter', account: '5100 2231 9083 1177' } ]
 ```
 
-**Coming in 1.8.0:**
+**New in 1.8.0:**
 
 - **Opening after many appends:** for files that aren't shared, the browser reader reads the chunk directories (one
   more per append) when a query first needs them, not when it opens the file, with the same results from every read.

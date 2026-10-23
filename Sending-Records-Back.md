@@ -172,13 +172,13 @@ catch (JazminSubmissionRejectedException rejected) { /* tell the sender rejected
 Options: `idColumn` (`id`), `onDuplicate` (`replace`, or `skip` to keep the filed version), `filesColumn`
 (`attachments`), `fileTypes` (PDF, JPEG, PNG, WebP), `maxFileBytes` (10 MB), `maxBatchFileBytes` (50 MB), `dryRun`.
 
-**Brotli is refused** (coming in 1.8.0). `fileSubmission` and `applyChanges` (.NET `FileSubmission`, `ApplyChanges`)
+**Brotli is refused** (new in 1.8.0). `fileSubmission` and `applyChanges` (.NET `FileSubmission`, `ApplyChanges`)
 refuse an upload or a change file with Brotli-compressed sections, before anything is decompressed, in both libraries
 and on every runtime release: a file built to reach the Node.js Brotli flaw (CVE-2026-111497) never gets that far.
 JAZMIN never writes these files with Brotli (browsers can't), so nothing legitimate is refused. `fileSubmission`
 reports it as a rejection: *The batch is not a readable .jzm file: Section '0/chunk/0/\*' is compressed with Brotli,
 which change files and submissions never use: the file was not written by JAZMIN as it should be, and is refused
-(CVE-2026-111497)*. See [Security Model](Security-Model#brotli-and-cve-2026-111497-coming-in-180).
+(CVE-2026-111497)*. See [Security Model](Security-Model#brotli-and-cve-2026-111497-new-in-180).
 
 ## A ready-made filing service
 

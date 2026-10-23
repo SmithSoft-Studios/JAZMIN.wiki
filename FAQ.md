@@ -83,7 +83,7 @@ thread-safe; opening is cheap).
 One at a time. `append`, `update` and `compact` take a lock file; a second writer gets a clear error. Readers keep
 reading the version they opened while a writer works, on Windows too. Within one program, from 1.8.0, the group writer
 (`openWriter()`) merges many requests' rows into few appends, and a transaction (`beginAppend()`) writes several
-changes as one: see [Batch writes and transactions](Updating-Appending-and-Compacting#batch-writes-and-transactions-coming-in-180).
+changes as one: see [Batch writes and transactions](Updating-Appending-and-Compacting#batch-writes-and-transactions-new-in-180).
 
 ### Can I change a file?
 
@@ -113,7 +113,7 @@ apps can capture records offline and [send them back](Sending-Records-Back) late
 
 ### Which version should I use?
 
-The latest, 1.7.2 (1.8.0 is coming). Every 1.x release writes the same file format, and an older release reads a newer
+The latest, 1.8.0; 1.7.3 for those staying on 1.7 until 31 January 2027. Every 1.x release writes the same file format, and an older release reads a newer
 release's files unless they use a feature it doesn't know (compact indexes, for example).
 [Versions and Compatibility](Versions-and-Compatibility) lists which.
 
