@@ -17,6 +17,7 @@ the chunks that can match, and in them only the columns you use.
 | `reader.advise({ columns })` | | Layout advice from the statistics |
 | | `reader.Query<T>(predicate)`, `reader.AsQueryable<T>()` | Typed objects through LINQ ([.NET Serializer and LINQ](DotNet-Serializer-and-LINQ)) |
 | `reader.findAsync()`, `openAsync()` | `reader.FindAsync()`, `JazminReader.OpenAsync()` | Non-blocking versions ([Server Side](Server-Side)) |
+| `reader.verify({ quick })` | `reader.Verify(quick)` | Every section checked, not only those a query reads (coming in 1.8.0, [Security Model](Security-Model#checking-a-whole-file-verify-coming-in-180)) |
 | `reader.close()` | `reader.Dispose()` | Closes the file |
 
 Reader properties: `columns`, `metadata`, `rowCount`, `chunkCount`, `sortedBy`, `indexes`, `encrypted`, `writtenAt`,
@@ -440,3 +441,5 @@ time left can be worked out from the speed so far: `elapsed / done * (total - do
 - **Closing:** `close()` in JavaScript, `using` / `Dispose()` in .NET. A reader over a `Buffer` or `byte[]` holds no
   file handle.
 - **Encrypted files** read at about the same speed as plain ones.
+- **A reader checks what it reads,** and refuses a part that changed. A part no query reads (an index you don't use,
+  say) isn't checked; `reader.verify()` (coming in 1.8.0) checks them all.

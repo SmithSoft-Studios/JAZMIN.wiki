@@ -52,7 +52,7 @@ An access-controlled file has an **owner key** and **access keys**:
 | In an encrypted file | Protected? |
 |---|---|
 | Row values, column names and types, metadata, indexes, embedded files and their names | ✔ encrypted and authenticated |
-| Any change to the bytes | ✔ detected |
+| Any change to the bytes | ✔ detected when that part is read; in every part with `verify()` (coming in 1.8.0, below) |
 | A wrong key | ✔ refused (*Decryption failed*), never misread |
 | A plain file passed off as encrypted (downgrade) | ✔ refused when a key is given (*A key was supplied but the file is not encrypted*) |
 | The total size, number and sizes of sections | ✘ visible |
@@ -63,6 +63,81 @@ An access-controlled file has an **owner key** and **access keys**:
 counts of restricted groups; file metadata; the number of partitions (as opaque ids) and of key slots; the package
 settings (entry page and title); the ids of deleted rows. **Don't put secrets in metadata or default-group column
 names.**
+
+## Checking a whole file: `verify()` (coming in 1.8.0)
+
+A reader checks each part of a file (a chunk, an index page) when it reads it, and refuses a part that changed. It
+doesn't check parts it never reads, so a file you received can open and answer queries even though a byte in an index
+you don't use was changed. `reader.verify()` (.NET `reader.Verify()`) checks **every section** of the current version,
+one at a time, and throws a format error naming the first that changed:
+
+```js
+import { JazminKey, open, write } from '@smithsoft-studios/jazmin';
+
+const key = JazminKey.generate();
+const rows = Array.from({ length: 20_000 }, (_, i) => ({ id: i, city: ['Durban', 'Cape Town', 'Pretoria'][i % 3], note: `note ${i}` }));
+const file = write(null, rows, { key, indexes: { city: 'sorted', note: 'trigram' } });
+
+const reader = open(file, { key: key.export() });
+const { checkedBy, sections, unusedBytes, publisherBytes } = reader.verify(); // and bytes: the bytes checked
+console.log(checkedBy, sections, 'sections,', unusedBytes, 'unused bytes,', publisherBytes, 'publisher bytes');
+reader.close();
+
+// One byte changed in the text index: a query that doesn't search the notes never reads it
+const changed = Buffer.from(file);
+changed[changed.length - 5000] ^= 1;
+const other = open(changed, { key: key.export() });
+console.log(other.count({ city: 'Durban' }), 'rows in Durban');
+try {
+  other.verify();
+} catch (e) {
+  console.log(`${e.name}: ${e.message}`);
+}
+other.close();
+```
+
+```text
+encryption 13 sections, 0 unused bytes, 0 publisher bytes
+6667 rows in Durban
+JazminFormatError: Section '0/index/note/trigram' failed its CRC-32 check
+```
+
+```csharp
+// fragment
+using var reader = JazminReader.Open("statement.jzm", new JazminReadOptions { Key = key });
+var v = reader.Verify();   // JazminVerification: CheckedBy, Sections, Bytes, UnusedBytes, PublisherBytes
+```
+
+From the command line: `jazmin check statement.jzm` ([Command-Line Tool](Command-Line-Tool)).
+
+| File | Checked by | What it catches |
+|---|---|---|
+| Shared (access control) | Each section's SHA-256 against the owner's signature. Needs the owner key | Any change to a section |
+| Encrypted with a key or password | Each section's authentication tag | Any change to a section |
+| Plain | Each section's CRC-32 | Accidental damage only: anyone can change a plain file and its checksums |
+
+- **Also checked:** the preamble and trailer values no checksum or key covers (reserved bytes; the password flag only
+  on a password file, with an iteration count readers accept; the appended flag on an appended file; the trailer's
+  key-slot and signature fields only in a shared file), a section reference that points outside the file (refused
+  before anything is read for it), and a damaged end of file that makes readers fall back to the version before the
+  last append. A section the opening key can't decrypt is reported as changed, not as a key error.
+- **Not caught, by design:** a key file given the password flag *and* a valid iteration count (it reads as a password
+  file opened with its derived key), and the appended flag set on a file never appended to (an append cut short leaves
+  it). Neither changes what the file holds.
+- **Unused bytes** that appends left behind are counted in `unusedBytes`, not checked; `compact()` removes them. In a
+  file never appended to, any byte outside the sections, the trailer and a publisher signature is a change.
+- **A publisher signature** is checked to be whole and counted in `publisherBytes`. Who signed it is
+  `verifyPublisher()`'s check ([Verified Publishers](Verified-Publishers)).
+- **A quick check of a plain file:** `verify({ quick: true })` (.NET `Verify(quick: true)`, `jazmin check --quick`)
+  checks each section's checksum and envelope without decompressing it. It leaves out the decompressed length in a
+  compressed section's envelope, which no checksum covers; a query reading that section still finds a change there.
+  Encrypted and shared files are checked in full either way.
+- **Cost** (five runs each, each in its own process): a 17 MB encrypted file of 200,000 rows with sorted and trigram
+  indexes took 66–118 ms in Node 24, against 243–433 ms to read every row, with peak memory about 22 MB above opening
+  it; a 2.7 MB encrypted file of 200,000 rows with the same indexes took 16–27 ms in .NET 10 (78–97 ms for a process's
+  first call), allocating 262 KB. The quick check of a plain 2.3 MB file of 200,000 rows: 27 → 3.6 ms in Node and
+  22 → 4.5 ms in .NET (median of 5 runs).
+- **No format change:** `verify()` only reads the file.
 
 ## Limits by design
 
