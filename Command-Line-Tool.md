@@ -128,7 +128,8 @@ memo: one value's rows lie in about 13 chunk(s), about 40 KB to read
 
 `advise` reads only chunk directories and statistics, not rows, so it is fast on any size of file. `--json` prints the
 advice as JSON. In access-controlled files it also lists each partition's chunks and suggests
-`compact({ regroup: true })` when appends have spread a partition out. See [Tuning Speed and Memory](Tuning-Speed-and-Memory).
+`compact({ regroup: true })` when appends have spread a partition out; from 1.8.0 it also names `write()`'s
+`regroup: true` for rows written with partitions mixed. See [Tuning Speed and Memory](Tuning-Speed-and-Memory).
 
 **Convert back out,** streamed with bounded memory:
 

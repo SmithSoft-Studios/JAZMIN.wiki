@@ -510,4 +510,5 @@ var s = r.Storage();   // FileBytes, UsedBytes, UnusedBytes, DeletedRows, Delete
 | One person's rows (3,000) | 125 KB read, 23 ms | **10 KB read, 2 ms** |
 
 Regrouping needs a file without `sortedBy`, or one sorted by the partition column first. `reader.advise()` suggests it
-when partitions are spread out.
+when partitions are spread out. From 1.8.0 a new file can be written that way from the start, with `write()`'s
+`regroup: true` ([Access Control](Access-Control#rows-that-arrive-mixed-regroup-coming-in-180)).

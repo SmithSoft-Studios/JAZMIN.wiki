@@ -97,6 +97,7 @@ Row 0: column 'id' is not nullable
 | `key` or `password` / `Key` or `Password` | none | Encrypt the file ([Encryption and Keys](Encryption-and-Keys)) |
 | `kdfIterations` / `KdfIterations` | 600,000 | PBKDF2 iterations for passwords |
 | `access` / `Access` | none | One file, many keys ([Access Control](Access-Control)) |
+| `regroup` / `Regroup` | off | Shared files whose rows arrive with partitions mixed: each partition's rows stored together, so the stored order differs from the input (coming in 1.8.0; [Access Control](Access-Control#rows-that-arrive-mixed-regroup-coming-in-180)) |
 | `tables` / `Tables` | one table | Several tables in one file ([Several Tables](Several-Tables)) |
 | `files`, `package` / `Files`, `Package` | none | Embedded files and documents ([Embedded Files and Documents](Embedded-Files-and-Documents)) |
 | `locks` / `Locks` | none | Shared files: passwords or 2FA for stored files and masked columns (1.7.0; [locked files](Embedded-Files-and-Documents#locked-files-a-password-or-2fa-as-well-as-the-key-170), [Masked Columns](Masked-Columns)) |

@@ -180,10 +180,49 @@ The owner keeps full speed, and each person's open reads only their own part. On
 - **Only the owner uses indexes,** because an index would reveal every partition's values. Access keys don't need
   them: their own rows are found directly, and chunk statistics still skip chunks within them.
 
+## Rows that arrive mixed: `regroup` (coming in 1.8.0)
+
+A chunk holds one partition, so rows that come in the order they happened (each city's sales in turn, say) make a
+chunk of nearly every row. `write()` with `regroup: true` (.NET `JazminWriteOptions.Regroup`) stores each partition's
+rows together, as `compact({ regroup: true })` does for an existing file:
+
+```js
+// fragment
+write('sales.jzm', rows, { columns, key: owner, access: { partitionBy: 'city', grants }, regroup: true });
+```
+
+```csharp
+// fragment
+var options = new JazminWriteOptions { Key = owner, Access = new() { PartitionBy = "city", Grants = grants }, Regroup = true };
+```
+
+50,000 rows, `partitionBy` a city of 8 in random order, three runs each (Windows 11, Node 24, .NET 10):
+
+| 50,000 rows | Rows as given | `regroup` |
+|---|---:|---:|
+| JavaScript, an array: time | 12.3–20.7 s | 0.34–0.41 s |
+| JavaScript, an array: peak memory | 462–467 MB | 136 MB |
+| JavaScript, streamed (a generator): time, peak memory | 12.2–12.9 s, 422–452 MB | 0.59–0.71 s, 96 MB |
+| JavaScript: file, chunks | 11.90 MB, 43,835 | 0.46 MB, 16 |
+| .NET, an array: time, peak memory | 3.2–3.4 s, 157–167 MB | 0.35–0.36 s, 80–81 MB |
+| .NET, streamed: time, peak memory | 3.2–3.4 s, 149–152 MB | 0.44–0.50 s, 69–70 MB |
+
+- **The stored order changes.** Rows are stored grouped by partition, each partition's rows in the order given, so
+  `rows()`, `get(n)` and row numbers differ from the input. Every key still sees exactly its rows and columns.
+- **Memory stays bounded.** The writer holds back at most 65,536 rows, or about 16 MB as `chunkBytes` counts them,
+  writing a partition once it fills a chunk and the largest ones at the limit. A row held keeps its own copy of its
+  values, so a buffer reused for the next row is fine.
+- **`sortedBy`** must start with the partition column (the rows then arrive grouped); any other order is refused, as
+  compaction refuses it.
+- **Off by default:** files written without it are written as before. `writeAsync` and `JazminWriter` take it too; the
+  browser writer doesn't write shared files. In JavaScript, `reader.advise()` names it beside compaction when a file's
+  partitions are spread out.
+- **No format change:** both libraries read either's regrouped files.
+
 ## Good to know
 
-- **Keep each partition's rows together,** for example with `sortedBy` on the partition column. A chunk holds exactly
-  one partition, so interleaved rows produce many tiny chunks.
+- **Keep each partition's rows together,** for example with `sortedBy` on the partition column, or with `regroup`
+  (above). A chunk holds exactly one partition, so interleaved rows produce many tiny chunks.
 - **The partition column and `sortedBy` columns** must be in the default group `*`, because every key needs them.
 - **Partitions added later:** a grant with `rows: '*'` (.NET `Rows = null`) sees them; a grant listing names doesn't.
 - **Key delivery:** fetch the access key text from your secrets endpoint at start-up and pass it to `open` /
