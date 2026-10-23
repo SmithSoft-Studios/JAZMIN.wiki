@@ -81,7 +81,9 @@ thread-safe; opening is cheap).
 ### Can several programs write at once?
 
 One at a time. `append`, `update` and `compact` take a lock file; a second writer gets a clear error. Readers keep
-reading the version they opened while a writer works, on Windows too.
+reading the version they opened while a writer works, on Windows too. Within one program, from 1.8.0, the group writer
+(`openWriter()`) merges many requests' rows into few appends, and a transaction (`beginAppend()`) writes several
+changes as one: see [Batch writes and transactions](Updating-Appending-and-Compacting#batch-writes-and-transactions-coming-in-180).
 
 ### Can I change a file?
 
