@@ -575,3 +575,46 @@ task 2 held: owner was null, wanted Ann, now Ben
   happen without writing.
 - **In .NET:** `JazminPackage.Edit`, `JazminFile.WriteChanges` and `JazminFile.ApplyChanges`, with the same change
   files.
+- **Brotli:** from 1.8.0, `applyChanges` refuses a change file with Brotli-compressed sections, which JAZMIN never
+  writes ([Security Model](Security-Model#brotli-and-cve-2026-111497-coming-in-180)).
+
+### Different keys, different changes (coming in 1.8.0)
+
+`package.edit` says what the document may change for **every** key that sees the rows. When people do different jobs
+on the same table (a doctor acknowledges a result, infection control only adds a note), give a key a **limit** with
+its grant. It can only narrow what `package.edit` allows:
+
+```js
+// fragment
+write('acks.jzm', rows, {
+  columns, key: owner, files, package: { entry: 'index.html', edit: { key: ['ack'], columns: ['ackAction', 'ackNote'], add: true } },
+  access: { partitionBy: 'ward', grants: [
+    { key: doctor, rows: ['W1', 'W2'] },                                                          // what the document allows
+    { key: ipc, rows: ['W1', 'W2'], edit: { columns: ['ackNote'], add: false, delete: false } },   // notes only
+  ] },
+});
+const asIpc = open('acks.jzm', { key: ipcKeyText });
+asIpc.edit;   // { key: ['ack'], columns: ['ackNote'], add: false, delete: false }: what this key may send now
+writeChanges(asIpc, { update: [{ ack: 'A-1', ackAction: 'acknowledged' }] }); // throws: Column 'ackAction' can't be changed with this key
+```
+
+```csharp
+// fragment
+new JazminGrant(ipc) { Rows = ["W1", "W2"], Edit = new JazminEditLimit { Columns = ["ackNote"], Add = false, Delete = false } };
+```
+
+- **The owner's `applyChanges` enforces it** from the owner's copy of the grant, also for a change file made by hand
+  and with `overwrite`: a change outside the key's limit is refused, with the reason.
+- **The key holder sees it:** `reader.edit` is what their key may send now, `reader.access.edit` the limit itself;
+  the owner's `reader.access.grants[i].edit` lists each key's. .NET: `JazminGrant.Edit` (`JazminEditLimit`;
+  `JazminEditLimit.None` removes one), `reader.Edit`, `Access.Edit`.
+- **In the browser and the viewer:** the browser reader gives the same `reader.edit`, and the viewer gives the document
+  `jazmin.edit` already narrowed, so a page that draws its buttons from it offers only those. Its review dialog says
+  so: "With your key you can change: ackNote. You can't add or delete rows."
+- **Kept:** appends, updates, compaction and a new owner key carry each limit. A grant given again without `edit`
+  keeps it; `edit: null` removes it.
+- **Older releases:** while any grant has a limit, the file stores the document's settings as `package.editByKey` and
+  names the writer feature `edit-limits`. Releases 1.0 to 1.7.2 still read the file with every key but find no
+  `edit`: their `applyChanges` refuses ("doesn't take changes") and their viewers offer no editing. 1.7.x refuses to
+  change the file; a rewrite by 1.0 to 1.6.2 leaves a document that takes no changes, or keys that may send nothing
+  until granted again (`editLost`). Files without limits are written exactly as before.

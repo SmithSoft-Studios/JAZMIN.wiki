@@ -83,6 +83,24 @@ inside it stays encrypted.
   time they are used (Save as HTML and `portableHtml` put them inline). A file with no saved shapes needs only the
   187 KB core, not the 328 KB full script.
 
+**Coming in 1.8.0:**
+
+- **Who published a file** shows in a bar of its own: see [Verified Publishers](Verified-Publishers#what-the-viewer-shows)
+  (certified results from 1.8.1).
+- **When the file changes on disk.** A file chosen in a browser is a snapshot: once the file on disk changes (a change
+  file applied to it, a new copy saved over it, even the same bytes written again), the browser refuses to read it.
+  Up to 1.7.2 the viewer then showed nothing when the next or previous page failed. It now says "The file changed on
+  disk since it was opened: open it again." on its status line, with **Open again**, which opens the file picker (the
+  installed app reads the file again without asking).
+- **Opening after many appends** is much faster: see [the browser reader](#the-browser-reader) below.
+- **A key spanning thousands of partitions** (a compliance officer's key over every customer, say): the browser reader
+  now reads the sections it knows it needs together, in reads of up to 1 MiB, and decrypts up to 16 at a time; lookups
+  and pages of rows read exactly as before. With 2,400 partitions (600,000 rows grouped by customer) in Chrome, the
+  first page took 0.29–0.36 s instead of 2.1–2.2 s, and a filter was counted in 0.56–0.66 s instead of 3.3–3.8 s,
+  with the same memory held (`npm run bench:partitions`).
+- **Documents that change their data** offer a key only what its grant's limit allows: see
+  [Different keys, different changes](Embedded-Files-and-Documents#different-keys-different-changes-coming-in-180).
+
 **Limits:**
 
 - **Brotli sections can't be read:** browsers have no Brotli decompressor. Write files meant for browsers with deflate
@@ -338,6 +356,23 @@ id,name,account
 The contract
 [ { name: 'Pieter', account: '5100 2231 9083 1177' } ]
 ```
+
+**Coming in 1.8.0:**
+
+- **Opening after many appends:** for files that aren't shared, the browser reader reads the chunk directories (one
+  more per append) when a query first needs them, not when it opens the file, with the same results from every read.
+  On 200,000 encrypted rows after 1,000 one-row appends (the browser reader hosted in Node 24; median of 7 rounds):
+  open 186 → 7.5 ms, bytes read on opening 5.5 MB → 9.7 KB, memory an open reader holds 2.0 → 0.22 MB; unencrypted,
+  open 25 → 6.9 ms. Opening and the first query together take as long as before, and read the same bytes.
+- **Filters allocate less:** `and` and `or` are checked with plain loops; counting an `or` filter on 200,000 rows
+  allocated 32.7 MB instead of 108.9 MB.
+- **A file that changed on disk** since it was opened (see [the viewer](#the-viewer)) throws
+  `JazminBrowser.JazminFileChangedError` (a `JazminError`), "The file changed on disk since it was opened: open it
+  again.", with the browser's own error (Chrome: `NotReadableError`) as its `cause`. A `{ size, read }` source gets
+  the same error when its `read` throws a browser's `NotReadableError` or `NotFoundError`.
+- **Limits per key on what a key may send back:** `reader.edit`, `reader.access.edit`, and `JazminBrowser.writeChanges`
+  refusing what the key may not send, as in the libraries.
+- **Publisher signatures:** `JazminBrowser.verifyPublisher(file, options)` ([Verified Publishers](Verified-Publishers)).
 
 ### Only what a page uses (1.7.0)
 
