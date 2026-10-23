@@ -5,6 +5,7 @@ files. The **file format** has its own version: every 1.x release writes **forma
 
 | Release | Date | Format | Highlights |
 |---|---|---|---|
+| 1.8.0 *(coming)* | not released yet | 1.0 + writer feature `edit-limits` (only in files with limits per key) | Whole-file checks (`verify()`, `jazmin check`); batch writes and transactions (`beginAppend()`, `openWriter()`); readers kept open (`changed()`, `refresh()`, `JazminReaderCache`); `write({ regroup: true })`; opening fast after many appends, in the browser too; publisher signatures (`verifyPublisher`, `jazmin verify`, the viewer's bar), certified results from 1.8.1; limits per key on what a key may send back. Security: Brotli and CVE-2026-111497 (Node.js 22.23.4, 24.22.1 or 26.12.1 or later). Fixes: upserts where the last row for a key wins, Windows opens while a file is replaced, .NET disposing a reader twice and `Storage()` |
 | **1.7.2** | 2026-10-20 | 1.0 | Security fix (JavaScript): `grantAccess()` no longer widens a key it grants again (it dropped the key's expiry, online mode, label and file groups); if you re-granted keys with 1.7.1 or earlier, check them in `reader.access.grants`. A clear error for an owner key that isn't on the curve, in every library |
 | **1.7.1** | 2026-10-17 | 1.0 | Fixes (viewer): the npm package's viewer has its icons, manifest and offline files; page tabs follow `jazmin.navigate()`. `estimate()` in the browser reader |
 | 1.7.0 | 2026-10-16 | 1.0 | Long reads and rewrites report progress and can be stopped; `estimate()` before a read; reading last first (`reverse: true`); sort orders that ignore case or compare numbers by value; large rewrites in bounded memory; a smaller browser script in parts; in shared files, stored files locked behind a password or a key service's 2FA, and masked columns the viewer reveals one value at a time; `list: false` and actions by file group; documents that need the internet (`package.online`); document pages, shown as tabs (`package.pages`) |
@@ -23,17 +24,18 @@ uses a pre-release JAZMIN draft format"*: write them again from their source dat
 
 ## Can this version read that file?
 
-| File written by | Read by 1.0.x | Read by 1.1.x | Read by 1.2.x | Read by 1.3.x | Read by 1.4.x | Read by 1.5.x | Read by 1.6.x | Read by 1.7.x |
-|---|---|---|---|---|---|---|---|---|
-| 1.0.x | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
-| 1.1.x | ✔ (owner-only extras skipped) | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
-| 1.2.x to 1.5.x, default options | ✔ | ✔ (reads and appends) | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
-| 1.2.x to 1.5.x with `compactIndexes: true` | ✘ refused, naming `index-deltas` | ✘ refused, naming `index-deltas` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
-| 1.4.x and 1.5.x with nested columns | ✘ refused ("unknown type") | ✘ refused ("unknown type") | ✘ refused ("unknown type") | ✘ refused ("unknown type") | ✔ | ✔ | ✔ | ✔ |
-| 1.5.x with saved shapes | ✔ (no shapes) | ✔ (no shapes) | ✔ (no shapes) | ✔ (no shapes) | ✔ (no shapes) | ✔ | ✔ | ✔ |
-| 1.7.x with other text orders, `list: false`, actions by file group, `keyService` or `online` | ✔ (the order's plain part; the settings ignored) | ✔ (as 1.0.x) | ✔ (as 1.0.x) | ✔ (as 1.0.x) | ✔ (as 1.0.x) | ✔ (as 1.0.x) | ✔ (as 1.0.x) | ✔ |
-| 1.7.x with locked files | ✔ (locked files refused; **don't append**) | ✔ (as 1.0.x) | ✔ (as 1.0.x) | ✔ (as 1.0.x) | ✔ (as 1.0.x) | ✔ (as 1.0.x) | ✔ (as 1.0.x) | ✔ |
-| 1.7.x with masked columns | ✔ (masked columns never shown) | ✔ (as 1.0.x) | ✔ (as 1.0.x) | ✔ (as 1.0.x) | ✔ (as 1.0.x) | ✔ (as 1.0.x) | ✔ (as 1.0.x) | ✔ |
+| File written by | Read by 1.0.x | Read by 1.1.x | Read by 1.2.x | Read by 1.3.x | Read by 1.4.x | Read by 1.5.x | Read by 1.6.x | Read by 1.7.x | Read by 1.8.x |
+|---|---|---|---|---|---|---|---|---|---|
+| 1.0.x | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
+| 1.1.x | ✔ (owner-only extras skipped) | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
+| 1.2.x to 1.5.x, default options | ✔ | ✔ (reads and appends) | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
+| 1.2.x to 1.5.x with `compactIndexes: true` | ✘ refused, naming `index-deltas` | ✘ refused, naming `index-deltas` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
+| 1.4.x and 1.5.x with nested columns | ✘ refused ("unknown type") | ✘ refused ("unknown type") | ✘ refused ("unknown type") | ✘ refused ("unknown type") | ✔ | ✔ | ✔ | ✔ | ✔ |
+| 1.5.x with saved shapes | ✔ (no shapes) | ✔ (no shapes) | ✔ (no shapes) | ✔ (no shapes) | ✔ (no shapes) | ✔ | ✔ | ✔ | ✔ |
+| 1.7.x with other text orders, `list: false`, actions by file group, `keyService` or `online` | ✔ (the order's plain part; the settings ignored) | ✔ (as 1.0.x) | ✔ (as 1.0.x) | ✔ (as 1.0.x) | ✔ (as 1.0.x) | ✔ (as 1.0.x) | ✔ (as 1.0.x) | ✔ | ✔ |
+| 1.7.x with locked files | ✔ (locked files refused; **don't append**) | ✔ (as 1.0.x) | ✔ (as 1.0.x) | ✔ (as 1.0.x) | ✔ (as 1.0.x) | ✔ (as 1.0.x) | ✔ (as 1.0.x) | ✔ | ✔ |
+| 1.7.x with masked columns | ✔ (masked columns never shown) | ✔ (as 1.0.x) | ✔ (as 1.0.x) | ✔ (as 1.0.x) | ✔ (as 1.0.x) | ✔ (as 1.0.x) | ✔ (as 1.0.x) | ✔ | ✔ |
+| 1.8.x with limits per key on what a key may send back | ✔ (every key; the document takes no changes) | ✔ (as 1.0.x) | ✔ (as 1.0.x) | ✔ (as 1.0.x) | ✔ (as 1.0.x; change files refused) | ✔ (as 1.4.x) | ✔ (as 1.4.x) | ✔ (as 1.4.x; refuses to change the file) | ✔ |
 
 1.3.0 adds nothing to the format: 1.2.0 reads the files it writes, and it reads 1.2.0's (tested with the published
 packages).
@@ -74,6 +76,17 @@ shown. What older releases must not do is **change** some of these files:
 
 Change such files with 1.7.
 
+**1.8.0 (coming)** adds nothing a reader must understand, and reads every earlier file. Whole-file checks, batch
+writes, the reader cache and `regroup` change nothing in the file: a batch is byte for byte what `append()` writes for
+the same rows. One new setting matters to older releases: **limits per key** on what a key may send back
+([Different keys, different changes](Embedded-Files-and-Documents#different-keys-different-changes-coming-in-180)).
+While any grant has a limit, the file stores the document's settings as `package.editByKey` and names the writer
+feature `edit-limits`, so 1.0 to 1.7.2 can't apply more than a key is allowed: they read the file with every key but
+find no `edit`, so their `applyChanges` refuses ("doesn't take changes") and their viewers offer no editing. 1.7.x
+refuses to change such a file; a rewrite by 1.0 to 1.6.2 leaves a document that takes no changes, or keys that may
+send nothing until granted again (`editLost`). Checked against the published npm and NuGet 1.4.0, 1.6.2 and 1.7.2.
+Files without limits are written exactly as before.
+
 - **Optional additions** go into the file as new catalog fields that older readers ignore, so files stay readable
   backwards.
 - **Anything a reader must understand** is announced as a *reader feature* in the file. A reader that doesn't know a
@@ -82,9 +95,9 @@ Change such files with 1.7.
   `nested-columns` (nested columns, 1.4).
 - **Writers refuse to modify a file with a feature they don't support,** so an older writer can't damage a newer file.
 - **Writer features** (1.7.0) name what a writer must understand to change a file, though readers need not: the first
-  are `file-locks` and `masked-columns`. From 1.7, `append`, `update`, `compact` and `rotateKey` refuse a file with a
-  writer feature they don't know, and `reader.writerFeatures` (.NET `WriterFeatures`) lists them. 1.0 to 1.6 don't
-  check them, hence the advice above.
+  are `file-locks` and `masked-columns`; 1.8.0 adds `edit-limits`. From 1.7, `append`, `update`, `compact` and
+  `rotateKey` refuse a file with a writer feature they don't know, and `reader.writerFeatures` (.NET `WriterFeatures`)
+  lists them. 1.0 to 1.6 don't check them, hence the advice above.
 - **Use compact indexes once every reader of your files is on 1.2.** They are off by default until 2.0.
   `update(path, { compactIndexes: false })` turns them off again for an existing file.
 
@@ -161,8 +174,33 @@ Change such files with 1.7.
 | [Documents that need the internet](Embedded-Files-and-Documents#documents-that-need-the-internet-170): `package.online` | 1.7 |
 | [Document pages](Embedded-Files-and-Documents#document-pages-several-pages-as-tabs-170): `package.pages` as tabs, `package.files`, a file's `page` in shared files | 1.7 |
 | `reader.writerFeatures`: append, update, compact and `rotateKey` refuse a file with a writer feature they don't know | 1.7 |
+| [`reader.verify()` and `jazmin check`](Security-Model#checking-a-whole-file-verify-coming-in-180): every section checked; `{ quick: true }` for plain files | 1.8 (coming) |
+| [Batch writes and transactions](Updating-Appending-and-Compacting#batch-writes-and-transactions-coming-in-180): `beginAppend()`, `openWriter()` (.NET `BeginAppend`, `OpenWriter`) | 1.8 (coming) |
+| [Readers kept open](Server-Side#readers-kept-open-coming-in-180): `changed()`, `refresh()`, `JazminReaderCache` | 1.8 (coming) |
+| [`write({ regroup: true })`](Access-Control#rows-that-arrive-mixed-regroup-coming-in-180) (.NET `Regroup`) for shared files whose partitions arrive mixed | 1.8 (coming) |
+| Chunk directories read when a query first needs them: opening fast after many appends, in Node, .NET, the browser reader and the viewer | 1.8 (coming) |
+| [Publisher signatures](Verified-Publishers): `verifyPublisher`, `jazmin verify`, the viewer's bar (certified results from 1.8.1) | 1.8 (coming) |
+| [Limits per key on what a key may send back](Embedded-Files-and-Documents#different-keys-different-changes-coming-in-180): a grant's `edit` | 1.8 (coming) |
 
 ## Behaviour changes to know about
+
+**1.8.0 (coming)**
+- **Upserts:** when one call gives a key more than once, only the last row is stored (`append()` stored every row up to
+  1.7.2; files written then keep those rows until the key is upserted again). Decimal keys match by value, an empty key
+  replaces the rows with an empty key, and in JavaScript `NaN`, `Infinity` and `-Infinity` are each a key of their
+  own. See [Updating](Updating-Appending-and-Compacting#rules-and-guarantees).
+- **Brotli** (CVE-2026-111497): the JavaScript library refuses to decompress Brotli on a Node.js release without the
+  fix (`JAZMIN_ALLOW_BROTLI=1` for builds with it backported), and both libraries refuse change files and submissions
+  that use Brotli. See [Security Model](Security-Model#brotli-and-cve-2026-111497-coming-in-180).
+- A damaged chunk directory is reported by the first query that reads it, with the same format error, instead of by
+  `open`. `explain({ analyze: true })` of a reader's first query counts the directories it reads.
+- On Windows, `open`, `openAsync` and `inspect` (.NET `Open`, `OpenAsync`, `Inspect`) try again for about 0.1 s
+  while a file is being replaced, so a path that really is missing is reported that much later.
+- .NET: disposing a reader twice no longer closes the file under its other tables' readers, and a disposed reader's
+  `OpenTable()` throws `ObjectDisposedException`. `reader.Storage()` measures the version the reader opened, as
+  JavaScript does, instead of counting bytes another writer appended since as unused.
+- The browser reader throws `JazminFileChangedError` for a file that changed on disk after it was opened; the viewer
+  says so, with **Open again**.
 
 **1.7.0**
 - Append, update, compact and `rotateKey` refuse a file with a writer feature the library doesn't know; reading is
@@ -212,6 +250,12 @@ Change such files with 1.7.
 | `@smithsoft-studios/jazmin/browser` | Chrome 103, Firefox 113, Safari 16.4 or later for compression; `https://` or `localhost` for encryption |
 | `Jazmin` | .NET 10; no third-party dependencies |
 | `Jazmin.AspNetCore` | ASP.NET Core 10 |
+
+**Security note, Node.js and Brotli (1.8.0, coming).** Node.js 22.23.4, 24.22.1 and 26.12.1 fix a flaw in the Brotli
+decoder (CVE-2026-111497) that a file made to exploit it can reach; 20.x and older, 23.x and 25.x never will. From
+1.8.0 the package names those releases as the Node.js it supports, so npm warns on others, and the library refuses to
+decompress Brotli on a release without the fix. Files written with deflate (the default) are not affected, nor are the
+browser reader and the viewer. See [Security Model](Security-Model#brotli-and-cve-2026-111497-coming-in-180).
 
 ## Supported versions
 
