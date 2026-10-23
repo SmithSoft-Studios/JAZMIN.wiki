@@ -138,11 +138,11 @@ show('same, select amount', { amount: { gt: 499 } }, { select: ['amount'] });
   { column: 'account', kind: 'sorted' },
   { column: 'memo', kind: 'trigram' }
 ]
-one day (sort order)           {"strategy":"scan","chunks":25,"chunksSkipped":24,"rows":288,"bytesRead":24264,"chunksRead":1,"indexPagesRead":0,"columnsDecoded":4}
-one account (sorted index)     {"strategy":"index","candidateRows":5,"rows":5,"bytesRead":135086,"chunksRead":5,"indexPagesRead":2,"columnsDecoded":20}
-memo contains (trigram)        {"strategy":"index","candidateRows":4,"rows":4,"bytesRead":97811,"chunksRead":4,"indexPagesRead":1,"columnsDecoded":16}
-amount > 499 (no index)        {"strategy":"scan","chunks":25,"chunksSkipped":0,"rows":198,"bytesRead":587982,"chunksRead":25,"indexPagesRead":0,"columnsDecoded":100}
-same, select amount            {"strategy":"scan","chunks":25,"chunksSkipped":0,"rows":198,"bytesRead":587982,"chunksRead":25,"indexPagesRead":0,"columnsDecoded":25}
+one day (sort order)           {"strategy":"scan","chunks":25,"chunksSkipped":24,"rows":288,"bytesRead":24421,"chunksRead":1,"indexPagesRead":0,"columnsDecoded":4}
+one account (sorted index)     {"strategy":"index","candidateRows":5,"rows":5,"bytesRead":135243,"chunksRead":5,"indexPagesRead":2,"columnsDecoded":20}
+memo contains (trigram)        {"strategy":"index","candidateRows":4,"rows":4,"bytesRead":97968,"chunksRead":4,"indexPagesRead":1,"columnsDecoded":16}
+amount > 499 (no index)        {"strategy":"scan","chunks":25,"chunksSkipped":0,"rows":198,"bytesRead":588139,"chunksRead":25,"indexPagesRead":0,"columnsDecoded":100}
+same, select amount            {"strategy":"scan","chunks":25,"chunksSkipped":0,"rows":198,"bytesRead":588139,"chunksRead":25,"indexPagesRead":0,"columnsDecoded":25}
 ```
 
 What the lines say:

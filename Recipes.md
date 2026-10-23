@@ -53,7 +53,7 @@ console.log(`one client reads ${chunksRead} of ${fresh.chunkCount} chunks (${(by
 CL-00001: 25 lines, total 762.50
 CL-01234: 25 lines, total 3406.25
 CL-02000: 25 lines, total 3093.75
-one client reads 1 of 49 chunks (2.6 KB)
+one client reads 1 of 49 chunks (2.7 KB)
 ```
 
 On a real 271 MB statement file (1.37M lines, 5,000 clients), this took one section from **1.3 s to 0.3–0.4 ms**, all
@@ -213,7 +213,7 @@ console.log(`June: ${rows} rows from ${Math.round(bytesRead / 1024)} KB of a ${f
 ```text
 sales per month: 25509, 23040, 25509, 24685, 25509, 24686, 25508, 25509, 24685, 25509, 24686, 25165
 NA in December: 8388 sales, 2096781.00 total (Float64Array)
-June: 24686 rows from 62 KB of a 74-chunk file
+June: 24686 rows from 63 KB of a 74-chunk file
 ```
 
 ## Look up by two different keys
