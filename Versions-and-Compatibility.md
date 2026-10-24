@@ -5,7 +5,7 @@ files. The **file format** has its own version: every 1.x release writes **forma
 
 | Release | Date | Format | Highlights |
 |---|---|---|---|
-| **1.8.0** | 2026-10-23 | 1.0 + writer feature `edit-limits` (only in files with limits per key) | Whole-file checks (`verify()`, `jazmin check`); batch writes and transactions (`beginAppend()`, `openWriter()`); readers kept open (`changed()`, `refresh()`, `JazminReaderCache`); `write({ regroup: true })`; opening fast after many appends, in the browser too; publisher signatures (`verifyPublisher`, `jazmin verify`, the viewer's bar), certified results from 1.8.1; limits per key on what a key may send back. Security: Brotli and CVE-2026-111497 (Node.js 22.23.4, 24.22.1 or 26.12.1 or later). Fixes: upserts where the last row for a key wins, Windows opens while a file is replaced, .NET disposing a reader twice and `Storage()` |
+| **1.8.0** | 2026-10-23 | 1.0 + writer feature `edit-limits` (only in files with limits per key) | Whole-file checks (`verify()`, `jazmin check`); batch writes and transactions (`beginAppend()`, `openWriter()`); readers kept open (`changed()`, `refresh()`, `JazminReaderCache`); `write({ regroup: true })`; opening fast after many appends, in the browser too; publisher signatures (`verifyPublisher`, `jazmin verify`, the viewer's bar), certified results once SmithSoft's certification service launches; limits per key on what a key may send back. Security: Brotli and CVE-2026-111497 (Node.js 22.23.4, 24.22.1 or 26.12.1 or later). Fixes: upserts where the last row for a key wins, Windows opens while a file is replaced, .NET disposing a reader twice and `Storage()` |
 | **1.7.3** | 2026-10-23 | 1.0 | Security: the guard against the Node.js Brotli flaw (CVE-2026-111497) from 1.8.0, for those staying on 1.7 (Node.js 22.23.4, 24.22.1 or 26.12.1 or later). 1.7.x has security fixes until 31 January 2027 |
 | **1.7.2** | 2026-10-20 | 1.0 | Security fix (JavaScript): `grantAccess()` no longer widens a key it grants again (it dropped the key's expiry, online mode, label and file groups); if you re-granted keys with 1.7.1 or earlier, check them in `reader.access.grants`. A clear error for an owner key that isn't on the curve, in every library |
 | **1.7.1** | 2026-10-17 | 1.0 | Fixes (viewer): the npm package's viewer has its icons, manifest and offline files; page tabs follow `jazmin.navigate()`. `estimate()` in the browser reader |
@@ -180,7 +180,7 @@ Files without limits are written exactly as before.
 | [Readers kept open](Server-Side#readers-kept-open-new-in-180): `changed()`, `refresh()`, `JazminReaderCache` | 1.8 |
 | [`write({ regroup: true })`](Access-Control#rows-that-arrive-mixed-regroup-new-in-180) (.NET `Regroup`) for shared files whose partitions arrive mixed | 1.8 |
 | Chunk directories read when a query first needs them: opening fast after many appends, in Node, .NET, the browser reader and the viewer | 1.8 |
-| [Publisher signatures](Verified-Publishers): `verifyPublisher`, `jazmin verify`, the viewer's bar (certified results from 1.8.1) | 1.8 |
+| [Publisher signatures](Verified-Publishers): `verifyPublisher`, `jazmin verify`, the viewer's bar (certified results once SmithSoft's certification service launches) | 1.8 |
 | [Limits per key on what a key may send back](Embedded-Files-and-Documents#different-keys-different-changes-new-in-180): a grant's `edit` | 1.8 |
 
 ## Behaviour changes to know about

@@ -1,10 +1,10 @@
 # Verified Publishers
 
-> **New in 1.8.0, certified results from 1.8.1.** 1.8.0 checks signatures, but SmithSoft's
-> roots, on which a certified result rests, are built into the libraries and the viewer from 1.8.1. A 1.8.0 library
-> or viewer shows every signed file as **signed by an unknown key** (with no name), never certified: upgrade to 1.8.1
-> for that. Nothing can be made to look certified in the meantime, and that a file hasn't changed since it was signed
-> is checked in 1.8.0 already.
+> **SmithSoft's certification comes later.** Signature checking is in the libraries and the viewer since 1.8.0, so
+> JAZMIN documents can be checked, and the viewer shows whether each file is signed. Verified publishers need
+> SmithSoft's certification service, which will launch later (no date yet); its roots are then built into a release.
+> Until then every signed file shows as **signed by an unknown key** (with no name), never certified. Nothing can be
+> made to look certified in the meantime, and that a file hasn't changed since it was signed is checked already.
 
 To give every document a further layer of trust and security, a file can carry a **publisher signature**: proof of
 which company or sole trader published it, checked against certificates SmithSoft issues after verifying who the
@@ -45,12 +45,12 @@ In a browser: `await JazminBrowser.verifyPublisher(file, { password })` (`jazmin
 
 | `status` | Meaning | Show |
 |---|---|---|
-| `certified` | Signed by a publisher SmithSoft certified; nothing changed (from 1.8.1, which has the roots) | The name, kind, code and facts |
+| `certified` | Signed by a publisher SmithSoft certified; nothing changed (once SmithSoft's roots are built in) | The name, kind, code and facts |
 | `signed` | Signed with a key no trusted root certifies | Only "signed by an unknown key". **Never a name**: anyone can write any name in their own certificate |
 | `withdrawn`, `superseded` | Validly signed, but taken back or replaced | That it was withdrawn or replaced |
 | `changed` | Changed after signing (`reason`: `digest` or `coverage`) | Not valid |
 | `invalid` | The signature doesn't hold (`reason` says why) | Not valid |
-| `none` | No publisher signature | Nothing; a failure if you expected one |
+| `none` | No publisher signature | "Not signed": who created it, and whether it changed, can't be confirmed; a failure if you expected a signature |
 | `not-verified` | Not a valid JAZMIN file | Not valid |
 
 `timestamp` is when the signature was made, as an independent time-stamp proves; a certificate that has expired since
@@ -59,15 +59,19 @@ still verifies documents signed while it was valid. `checkedAt` says how fresh t
 
 ## What the viewer shows
 
-The viewer checks every file and shows the result in **a bar of its own**, above the document's tabs. These pictures
-are from a test build, so they say TEST; from 1.8.1, a SmithSoft-certified file shows the same bar in green without
-it (the 1.8.0 viewer shows it as signed by an unknown key).
+The viewer checks every file and shows the result in **a bar of its own**, above the document's tabs, as an icon
+whose name shows on hover: an **i** for not signed, a **pen** for signed, a **seal with a tick** for a verified
+publisher, and a **warning sign** for not valid (from the next release; 1.8.0 shows words, and no bar for a file
+that isn't signed). The verified pictures are from a test build, so they say TEST; once SmithSoft's certification
+service launches, a certified file shows the same bar in green without it.
 
 ![Verified publisher](https://raw.githubusercontent.com/SmithSoft-Studios/JAZMIN/main/docs/images/publisher/verified-publisher.png)
 
 ![Details](https://raw.githubusercontent.com/SmithSoft-Studios/JAZMIN/main/docs/images/publisher/verified-publisher-details.png)
 
-![Signed by an unknown key: no name](https://raw.githubusercontent.com/SmithSoft-Studios/JAZMIN/main/docs/images/publisher/signed-unknown-key.png)
+![Not signed: who created it, and whether it changed, can't be confirmed](https://raw.githubusercontent.com/SmithSoft-Studios/JAZMIN/main/docs/images/publisher/not-signed.png)
+
+![Signed, but who signed it isn't verified: no name](https://raw.githubusercontent.com/SmithSoft-Studios/JAZMIN/main/docs/images/publisher/signed-unknown-key.png)
 
 ![Not valid: changed after signing](https://raw.githubusercontent.com/SmithSoft-Studios/JAZMIN/main/docs/images/publisher/not-valid-changed.png)
 

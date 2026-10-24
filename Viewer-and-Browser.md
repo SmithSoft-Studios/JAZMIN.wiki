@@ -86,7 +86,9 @@ inside it stays encrypted.
 **New in 1.8.0:**
 
 - **Who published a file** shows in a bar of its own: see [Verified Publishers](Verified-Publishers#what-the-viewer-shows)
-  (certified results from 1.8.1).
+  (certified results once SmithSoft's certification service launches).
+- **Every file shows whether it is signed** (next release): an icon in the same bar, an i for not signed, a pen for
+  signed, a seal with a tick for a verified publisher, a warning sign for not valid.
 - **When the file changes on disk.** A file chosen in a browser is a snapshot: once the file on disk changes (a change
   file applied to it, a new copy saved over it, even the same bytes written again), the browser refuses to read it.
   Up to 1.7.2 the viewer then showed nothing when the next or previous page failed. It now says "The file changed on

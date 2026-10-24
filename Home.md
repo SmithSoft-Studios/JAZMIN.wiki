@@ -62,7 +62,7 @@ foreach (var c in reader.Query<Customer>(c => c.Country == "ZA" && c.Balance > 1
 | Encryption | Keys, passwords, key rotation | [Encryption and Keys](Encryption-and-Keys) |
 | One file, many keys | Rows and columns per key, revocation | [Access Control](Access-Control) |
 | Masked columns | Values shown as `••••4821` until a password or 2FA unlocks them | [Masked Columns](Masked-Columns) |
-| Verified publishers (new in 1.8.0; certified results from 1.8.1) | Who published a file, that it hasn't changed, and its signed facts, checked offline | [Verified Publishers](Verified-Publishers) |
+| Verified publishers (new in 1.8.0; certified results once SmithSoft's certification service launches) | Who published a file, that it hasn't changed, and its signed facts, checked offline | [Verified Publishers](Verified-Publishers) |
 | Expiring access | Offline and online keys, unlock tokens | [Time-Limited Access](Time-Limited-Access) |
 | Records sent back | Submission keys, filing services | [Sending Records Back](Sending-Records-Back) |
 | Changing files | Update, upsert, delete, append, compact; transactions and a group writer (new in 1.8.0) | [Updating, Appending and Compacting](Updating-Appending-and-Compacting) |
