@@ -89,6 +89,9 @@ inside it stays encrypted.
   (certified results once SmithSoft's certification service launches).
 - **Every file shows whether it is signed** (next release): an icon in the same bar, an i for not signed, a pen for
   signed, a seal with a tick for a verified publisher, a warning sign for not valid.
+- **Damaged files are shown** (next release): once a file that isn't signed has opened, the viewer checks every part of
+  it in the background (the browser reader's new `verify()`), and the bar says **Damaged** if a part fails, also a part
+  no page has read yet.
 - **When the file changes on disk.** A file chosen in a browser is a snapshot: once the file on disk changes (a change
   file applied to it, a new copy saved over it, even the same bytes written again), the browser refuses to read it.
   Up to 1.7.2 the viewer then showed nothing when the next or previous page failed. It now says "The file changed on
