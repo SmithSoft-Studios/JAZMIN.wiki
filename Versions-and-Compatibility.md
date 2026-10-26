@@ -249,14 +249,15 @@ Files without limits are written exactly as before.
 |---|---|
 | `@smithsoft-studios/jazmin` | Node.js 22 or later; from 1.8.0, Node.js 22.23.4, 24.22.1 or 26.12.1 or later (below); ES modules; no dependencies |
 | `@smithsoft-studios/jazmin/browser` | Chrome 103, Firefox 113, Safari 16.4 or later for compression; `https://` or `localhost` for encryption |
-| `Jazmin` | .NET 10; no third-party dependencies |
+| `Jazmin` | .NET 10; 10.0.14 or later to read Brotli files (below); no third-party dependencies |
 | `Jazmin.AspNetCore` | ASP.NET Core 10 |
 
 **Security note, Node.js and Brotli (1.8.0 and 1.7.3).** Node.js 22.23.4, 24.22.1 and 26.12.1 fix a flaw in the Brotli
 decoder (CVE-2026-111497) that a file made to exploit it can reach; 20.x and older, 23.x and 25.x never will. From
 1.8.0 and 1.7.3 the package names those releases as the Node.js it supports, so npm warns on others, and the library refuses to
 decompress Brotli on a release without the fix. Files written with deflate (the default) are not affected, nor are the
-browser reader and the viewer. See [Security Model](Security-Model#brotli-and-cve-2026-111497-new-in-180).
+browser reader and the viewer. **.NET:** Microsoft fixed the same flaw in .NET 10.0.14 (and 8.0.33, 9.0.22, 11.0.0-rc.3)
+on 25 October 2026; from the next release the .NET library refuses Brotli on an earlier runtime. See [Security Model](Security-Model#brotli-and-cve-2026-111497-new-in-180).
 
 ## Supported versions
 

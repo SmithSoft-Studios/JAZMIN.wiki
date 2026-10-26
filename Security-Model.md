@@ -188,8 +188,12 @@ and 25.x never will.
   `fileSubmission` / `FileSubmission`), on every Node.js and .NET release, before anything is decompressed. People the
   owner doesn't control write these, and JAZMIN never writes them with Brotli (browsers can't), so nothing legitimate
   changes.
-- **Not affected:** the browser reader and the viewer, which don't decode Brotli. The .NET runtime bundles the Brotli
-  library too, and no .NET advisory had been published on 22 October 2026: keep .NET updated.
+- **.NET:** the runtime bundles the same Brotli decoder. Microsoft fixed it on 25 October 2026 in .NET 10.0.14 (SDK
+  10.0.114 or 10.0.403), 9.0.22, 8.0.33 and 11.0.0-rc.3 ([advisory](https://github.com/dotnet/announcements/issues/494)).
+  From the next release, the .NET library refuses Brotli-compressed sections on an earlier runtime, .NET 11 previews
+  before RC3 included, with a message that names 10.0.14; deflate and uncompressed files are unaffected. Until then,
+  update .NET before reading Brotli files from others; self-contained and NativeAOT apps are rebuilt with it.
+- **Not affected:** the browser reader and the viewer, which don't decode Brotli.
 - The other issues fixed in the same Node.js release don't touch the library, which makes no network connections.
   Applications using it should still update Node.js.
 

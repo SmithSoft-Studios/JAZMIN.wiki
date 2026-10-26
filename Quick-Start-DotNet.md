@@ -2,7 +2,9 @@
 
 From nothing to an encrypted, indexed file you can query with LINQ, in about five minutes.
 
-**You need:** .NET 10. The `Jazmin` package has no third-party dependencies.
+**You need:** .NET 10, 10.0.14 or later to read Brotli files (it fixes a flaw in the Brotli decoder,
+[Security Model](Security-Model#brotli-and-cve-2026-111497-new-in-180)). The `Jazmin` package has no third-party
+dependencies.
 
 ```bash
 dotnet add package Jazmin
