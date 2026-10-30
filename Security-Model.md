@@ -137,7 +137,7 @@ From the command line: `jazmin check statement.jzm` ([Command-Line Tool](Command
   it; a 2.7 MB encrypted file of 200,000 rows with the same indexes took 16–27 ms in .NET 10 (78–97 ms for a process's
   first call), allocating 262 KB. The quick check of a plain 2.3 MB file of 200,000 rows: 27 → 3.6 ms in Node and
   22 → 4.5 ms in .NET (median of 5 runs).
-- **In a browser** (next release): `await reader.verify({ quick })` in the browser reader, with the same result, for
+- **In a browser** (1.8.1): `await reader.verify({ quick })` in the browser reader, with the same result, for
   plain files and files with a key or password (a shared file needs its owner key, which browsers never hold). The
   viewer runs it on every file that isn't signed and shows **Damaged** if a part fails: 28–34 ms for a plain 5.9 MB file
   of 1,000,000 rows, 154–203 ms encrypted (Node 24 through the browser reader, five runs).
@@ -190,7 +190,7 @@ and 25.x never will.
   changes.
 - **.NET:** the runtime bundles the same Brotli decoder. Microsoft fixed it on 25 October 2026 in .NET 10.0.14 (SDK
   10.0.114 or 10.0.403), 9.0.22, 8.0.33 and 11.0.0-rc.3 ([advisory](https://github.com/dotnet/announcements/issues/494)).
-  From the next release, the .NET library refuses Brotli-compressed sections on an earlier runtime, .NET 11 previews
+  From 1.8.1 (and 1.7.4), the .NET library refuses Brotli-compressed sections on an earlier runtime, .NET 11 previews
   before RC3 included, with a message that names 10.0.14; deflate and uncompressed files are unaffected. Until then,
   update .NET before reading Brotli files from others; self-contained and NativeAOT apps are rebuilt with it.
 - **Not affected:** the browser reader and the viewer, which don't decode Brotli.

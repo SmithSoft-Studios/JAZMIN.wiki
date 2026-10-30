@@ -401,6 +401,8 @@ var json = JazminShape.FromFile(reader, "Monthly totals").ToJson(reader);
   [embedded files](Embedded-Files-and-Documents): `'*'` (everyone, the default), partition names, or named file groups.
   Every key that would see a shape must see every column it uses; otherwise the file isn't written, and a later grant
   that would show the shape to such a key is refused, naming the key and the column. So different people can see
-  different shapes in the same file.
+  different shapes in the same file. Up to 1.8.2 (1.7.5) the check depended on the order of the grants: a key that sees
+  every column, listed first, could let through a shape that a key limited to the ordinary column group can't use. 1.8.3
+  (1.7.6) refuses it in every order; no reader ever exposed a hidden column.
 - **Older versions** (1.0 to 1.4) read such files as before, without the shapes; when they append to, update or compact
   one, the shapes are left out.

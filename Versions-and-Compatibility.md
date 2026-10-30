@@ -5,7 +5,13 @@ files. The **file format** has its own version: every 1.x release writes **forma
 
 | Release | Date | Format | Highlights |
 |---|---|---|---|
+| **1.8.3** | 2026-10-30 | 1.0 | Fixes: saved shapes in shared files are checked against every key in any grant order (#312; a write that 1.8.2 accepted by mistake is now refused, naming the shape, key and column); `applyChanges` on a table with `sortedBy` rewrites the file in order instead of failing (#310); `portableHtml()` puts the publisher add-on inline (#308; copies made by 1.8.0 to 1.8.2 need making again to verify offline) |
+| **1.8.2** | 2026-10-28 | 1.0 | Fix (browser reader): `access.visibleColumnGroups` |
+| **1.8.1** | 2026-10-26 | 1.0 | Security: the .NET library refuses Brotli on runtimes before the CVE-2026-111497 fix (.NET 10.0.14, 11.0.0-rc.3). The viewer shows for every file whether it is signed, and says when a file is damaged; `verify()` in the browser reader |
 | **1.8.0** | 2026-10-23 | 1.0 + writer feature `edit-limits` (only in files with limits per key) | Whole-file checks (`verify()`, `jazmin check`); batch writes and transactions (`beginAppend()`, `openWriter()`); readers kept open (`changed()`, `refresh()`, `JazminReaderCache`); `write({ regroup: true })`; opening fast after many appends, in the browser too; publisher signatures (`verifyPublisher`, `jazmin verify`, the viewer's bar), certified results once SmithSoft's certification service launches; limits per key on what a key may send back. Security: Brotli and CVE-2026-111497 (Node.js 22.23.4, 24.22.1 or 26.12.1 or later). Fixes: upserts where the last row for a key wins, Windows opens while a file is replaced, .NET disposing a reader twice and `Storage()` |
+| **1.7.6** | 2026-10-30 | 1.0 | The 1.8.3 fixes for #312 and #310 |
+| **1.7.5** | 2026-10-28 | 1.0 | Fix (browser reader): `access.visibleColumnGroups` |
+| **1.7.4** | 2026-10-26 | 1.0 | Security: the .NET guard against the Brotli flaw, as in 1.8.1 |
 | **1.7.3** | 2026-10-23 | 1.0 | Security: the guard against the Node.js Brotli flaw (CVE-2026-111497) from 1.8.0, for those staying on 1.7 (Node.js 22.23.4, 24.22.1 or 26.12.1 or later). 1.7.x has security fixes until 31 January 2027 |
 | **1.7.2** | 2026-10-20 | 1.0 | Security fix (JavaScript): `grantAccess()` no longer widens a key it grants again (it dropped the key's expiry, online mode, label and file groups); if you re-granted keys with 1.7.1 or earlier, check them in `reader.access.grants`. A clear error for an owner key that isn't on the curve, in every library |
 | **1.7.1** | 2026-10-17 | 1.0 | Fixes (viewer): the npm package's viewer has its icons, manifest and offline files; page tabs follow `jazmin.navigate()`. `estimate()` in the browser reader |
@@ -257,7 +263,7 @@ decoder (CVE-2026-111497) that a file made to exploit it can reach; 20.x and old
 1.8.0 and 1.7.3 the package names those releases as the Node.js it supports, so npm warns on others, and the library refuses to
 decompress Brotli on a release without the fix. Files written with deflate (the default) are not affected, nor are the
 browser reader and the viewer. **.NET:** Microsoft fixed the same flaw in .NET 10.0.14 (and 8.0.33, 9.0.22, 11.0.0-rc.3)
-on 25 October 2026; from the next release the .NET library refuses Brotli on an earlier runtime. See [Security Model](Security-Model#brotli-and-cve-2026-111497-new-in-180).
+on 25 October 2026; from 1.8.1 (and 1.7.4) the .NET library refuses Brotli on an earlier runtime. See [Security Model](Security-Model#brotli-and-cve-2026-111497-new-in-180).
 
 ## Supported versions
 

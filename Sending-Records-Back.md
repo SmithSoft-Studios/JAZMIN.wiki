@@ -172,6 +172,13 @@ catch (JazminSubmissionRejectedException rejected) { /* tell the sender rejected
 Options: `idColumn` (`id`), `onDuplicate` (`replace`, or `skip` to keep the filed version), `filesColumn`
 (`attachments`), `fileTypes` (PDF, JPEG, PNG, WebP), `maxFileBytes` (10 MB), `maxBatchFileBytes` (50 MB), `dryRun`.
 
+**A table with `sortedBy`** (1.8.3, 1.7.6). An edit is an appended row, and `sortedBy` needs rows to stay in order, so
+`applyChanges` appends only rows that sort at or after the last row. Any other change (an edit to an earlier row) is
+applied with a rewrite of the file in order, with the same checks; a refused append writes nothing first. The rewrite
+costs the size of the file, not of the change (about 1.5 s for one row at 500,000 rows). For a large table that is
+edited often, leave out `sortedBy` and give the key a `sorted` index: an append keeps the index up to date. Before
+1.8.3 such an edit failed with "out of order for sortedBy".
+
 **Brotli is refused** (new in 1.8.0). `fileSubmission` and `applyChanges` (.NET `FileSubmission`, `ApplyChanges`)
 refuse an upload or a change file with Brotli-compressed sections, before anything is decompressed, in both libraries
 and on every runtime release: a file built to reach the Node.js Brotli flaw (CVE-2026-111497) never gets that far.

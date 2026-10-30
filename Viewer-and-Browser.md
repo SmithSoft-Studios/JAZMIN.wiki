@@ -83,13 +83,17 @@ inside it stays encrypted.
   time they are used (Save as HTML and `portableHtml` put them inline). A file with no saved shapes needs only the
   187 KB core, not the 328 KB full script.
 
+**Offline copies and publishers (1.8.3).** `portableHtml()` now puts the publisher add-on inline with the others, so a
+copy opened from disk or offline verifies its publisher. Copies made by 1.8.0 to 1.8.2 open, but never verify a
+publisher: make them again.
+
 **New in 1.8.0:**
 
 - **Who published a file** shows in a bar of its own: see [Verified Publishers](Verified-Publishers#what-the-viewer-shows)
   (certified results once SmithSoft's certification service launches).
-- **Every file shows whether it is signed** (next release): an icon in the same bar, an i for not signed, a pen for
+- **Every file shows whether it is signed** (1.8.1): an icon in the same bar, an i for not signed, a pen for
   signed, a seal with a tick for a verified publisher, a warning sign for not valid.
-- **Damaged files are shown** (next release): once a file that isn't signed has opened, the viewer checks every part of
+- **Damaged files are shown** (1.8.1): once a file that isn't signed has opened, the viewer checks every part of
   it in the background (the browser reader's new `verify()`), and the bar says **Damaged** if a part fails, also a part
   no page has read yet.
 - **When the file changes on disk.** A file chosen in a browser is a snapshot: once the file on disk changes (a change

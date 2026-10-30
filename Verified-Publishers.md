@@ -61,7 +61,7 @@ still verifies documents signed while it was valid. `checkedAt` says how fresh t
 
 The viewer checks every file and shows the result in **a bar of its own**, above the document's tabs, as an icon
 whose name shows on hover: an **i** for not signed, a **pen** for signed, a **seal with a tick** for a verified
-publisher, and a **warning sign** for not valid or damaged (from the next release; 1.8.0 shows words, and no bar for a file
+publisher, and a **warning sign** for not valid or damaged (from 1.8.1; 1.8.0 shows words, and no bar for a file
 that isn't signed). The verified pictures are from a test build, so they say TEST; once SmithSoft's certification
 service launches, a certified file shows the same bar in green without it.
 
@@ -75,7 +75,7 @@ service launches, a certified file shows the same bar in green without it.
 
 ![Not valid: changed after signing](https://raw.githubusercontent.com/SmithSoft-Studios/JAZMIN/main/docs/images/publisher/not-valid-changed.png)
 
-**Damaged** (next release): a file that isn't signed, in which a part failed its check. The viewer checks the whole
+**Damaged** (1.8.1): a file that isn't signed, in which a part failed its check. The viewer checks the whole
 file once it has opened, so this can appear a moment after the data, also for a part no page has read yet.
 
 ![Damaged: part of the file was changed or corrupted after it was written](https://raw.githubusercontent.com/SmithSoft-Studios/JAZMIN/main/docs/images/publisher/damaged.png)

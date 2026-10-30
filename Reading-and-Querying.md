@@ -17,7 +17,7 @@ the chunks that can match, and in them only the columns you use.
 | `reader.advise({ columns })` | | Layout advice from the statistics |
 | | `reader.Query<T>(predicate)`, `reader.AsQueryable<T>()` | Typed objects through LINQ ([.NET Serializer and LINQ](DotNet-Serializer-and-LINQ)) |
 | `reader.findAsync()`, `openAsync()` | `reader.FindAsync()`, `JazminReader.OpenAsync()` | Non-blocking versions ([Server Side](Server-Side)) |
-| `reader.verify({ quick })` | `reader.Verify(quick)` | Every section checked, not only those a query reads (new in 1.8.0; in the browser reader from the next release, not for shared files; [Security Model](Security-Model#checking-a-whole-file-verify-new-in-180)) |
+| `reader.verify({ quick })` | `reader.Verify(quick)` | Every section checked, not only those a query reads (new in 1.8.0; in the browser reader from 1.8.1, not for shared files; [Security Model](Security-Model#checking-a-whole-file-verify-new-in-180)) |
 | `reader.changed()`, `reader.refresh()` | `reader.Changed()`, `reader.Refresh()` | Whether the file has a new version, and a reader of it (new in 1.8.0, [Server Side](Server-Side#readers-kept-open-new-in-180)) |
 | `reader.close()` | `reader.Dispose()` | Closes the file |
 
