@@ -4,6 +4,7 @@
 - [Why JAZMIN](Why-JAZMIN)
 - [Quick Start: JavaScript](Quick-Start-JavaScript)
 - [Quick Start: .NET](Quick-Start-DotNet)
+- [Quick Start: Python](Quick-Start-Python)
 - [Core Concepts](Core-Concepts)
 - [Migrating from JSON](Migrating-from-JSON-and-Newtonsoft)
 

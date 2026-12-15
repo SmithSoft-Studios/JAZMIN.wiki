@@ -5,10 +5,12 @@ files. The **file format** has its own version: every 1.x release writes **forma
 
 | Release | Date | Format | Highlights |
 |---|---|---|---|
+| **1.8.4** | 2026-10-31 | 1.0 | Fix (JavaScript server): `renderPdf` applies the PDF page settings stored with the shown page (#325) |
 | **1.8.3** | 2026-10-30 | 1.0 | Fixes: saved shapes in shared files are checked against every key in any grant order (#312; a write that 1.8.2 accepted by mistake is now refused, naming the shape, key and column); `applyChanges` on a table with `sortedBy` rewrites the file in order instead of failing (#310); `portableHtml()` puts the publisher add-on inline (#308; copies made by 1.8.0 to 1.8.2 need making again to verify offline) |
 | **1.8.2** | 2026-10-28 | 1.0 | Fix (browser reader): `access.visibleColumnGroups` |
 | **1.8.1** | 2026-10-26 | 1.0 | Security: the .NET library refuses Brotli on runtimes before the CVE-2026-111497 fix (.NET 10.0.14, 11.0.0-rc.3). The viewer shows for every file whether it is signed, and says when a file is damaged; `verify()` in the browser reader |
 | **1.8.0** | 2026-10-23 | 1.0 + writer feature `edit-limits` (only in files with limits per key) | Whole-file checks (`verify()`, `jazmin check`); batch writes and transactions (`beginAppend()`, `openWriter()`); readers kept open (`changed()`, `refresh()`, `JazminReaderCache`); `write({ regroup: true })`; opening fast after many appends, in the browser too; publisher signatures (`verifyPublisher`, `jazmin verify`, the viewer's bar), certified results once SmithSoft's certification service launches; limits per key on what a key may send back. Security: Brotli and CVE-2026-111497 (Node.js 22.23.4, 24.22.1 or 26.12.1 or later). Fixes: upserts where the last row for a key wins, Windows opens while a file is replaced, .NET disposing a reader twice and `Storage()` |
+| **1.7.7** | 2026-10-31 | 1.0 | The 1.8.4 fix for #325 |
 | **1.7.6** | 2026-10-30 | 1.0 | The 1.8.3 fixes for #312 and #310 |
 | **1.7.5** | 2026-10-28 | 1.0 | Fix (browser reader): `access.visibleColumnGroups` |
 | **1.7.4** | 2026-10-26 | 1.0 | Security: the .NET guard against the Brotli flaw, as in 1.8.1 |
@@ -25,6 +27,14 @@ files. The **file format** has its own version: every 1.x release writes **forma
 | 1.2.0 | 2026-10-08 | 1.0 | Memory-or-speed `priority`; `rotateKey` and `rotateOwnerKey`; .NET `AsQueryable<T>()`; serving embedded files and rendering PDFs; `Jazmin.AspNetCore`; opt-in compact indexes; streaming CSV and XML import; .NET JSON streams and tokens |
 | 1.1.0 | 2026-10-06 | 1.0 | Records sent back from phones (submission keys, browser writer, filing service); `columnArrays`; `advise`; `explain` with `analyze`; the `jazmin` CLI; `openUrl`; `compact({ regroup })` |
 | 1.0.0 | 2026-10-04 | 1.0 | The first published release |
+
+**The Python package** (`jazmin` on PyPI) has its own version numbers, apart from the libraries'. It reads files of
+format 1.0 written by any 1.x release, and does not write yet ([Quick Start: Python](Quick-Start-Python)).
+
+| Python package | Date | Format | Highlights |
+|---|---|---|---|
+| **0.2.0** | 2026-12-15 | reads 1.0 | Reads files shared with access keys (signature, digests and expiry checked) and embedded files, whole or in part |
+| 0.1.0 | 2026-12-15 | reads 1.0 | The first release: files with no key, a key or a password; filters that use statistics and indexes; rows as dicts with Python's types; `to_pandas()`; wheels for Linux, Windows and macOS |
 
 Releases before 1.0.0 (0.1–0.3) wrote pre-release draft formats. Current readers refuse those files with *"This file
 uses a pre-release JAZMIN draft format"*: write them again from their source data.
