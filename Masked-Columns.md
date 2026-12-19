@@ -140,9 +140,9 @@ the keys granted the masked column see at once. Viewers show the two as one colu
 other's values. Each time a row is written (new, or rewritten by an update) its value goes where `rows` says, so a row
 changed to no longer match is unmasked.
 
-**Updating such files: use 1.8.6 or later.** Earlier releases left the value in `<column>_unmasked` when a change to
+**Updating such files: use 1.8.6 or later, or 1.7.9 on the 1.7 line.** Earlier releases left the value in `<column>_unmasked` when a change to
 another column made the row match `rows`, so keys granted the column could read it without unlocking. Write such a file
-again once with 1.8.6 (`update` or `compact`) to mask it. From 1.8.6, setting the masked column to null also clears the
+again once with one of these (`update` or `compact`) to mask it. In them, setting the masked column to null also clears the
 value in both columns, and the column can't be one of `keyColumns`.
 
 ## What keys see
