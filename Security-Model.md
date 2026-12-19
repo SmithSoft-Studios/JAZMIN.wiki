@@ -172,6 +172,15 @@ libraries) is part of the checks before a release.
 package's allowed `https://` origins), no storage and no access to the key; servers serve pages and SVG with a strict
 content security policy and a sandbox.
 
+### Node.js 26 and CVE-2026-143945
+
+**On Node.js 26, use 26.15.1 or later, whatever your JAZMIN version.** Node.js 26.0.0 to 26.15.0 have a critical flaw
+in `JSON.parse` (December 2026): certain malformed, deeply nested JSON corrupts the process's memory. The JavaScript
+library reads the JSON text in a file (`json` columns, metadata, settings) with `JSON.parse`, so a file from someone
+else could carry such text. The library cannot work round it. Node.js 22 and 24 are not affected, and the .NET library
+and the Python package do not use Node.js. Source:
+[Node.js](https://nodejs.org/en/blog/vulnerability/december-2026-json-parse-vulnerability).
+
 ### Brotli and CVE-2026-111497 (new in 1.8.0)
 
 In October 2026 Node.js fixed an out-of-bounds write in its Brotli decoder (CVE-2026-111497). A JAZMIN file from

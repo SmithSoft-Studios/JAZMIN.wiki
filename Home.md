@@ -11,8 +11,8 @@ normally keep in a JSON array, a CSV file or a database export. A JAZMIN file (`
 - **Shareable in parts:** one file, many keys, each opening only its own rows and columns, with optional expiry.
 - **Convertible:** to and from JSON, CSV and XML in one call, including nested JSON and XML shapes.
 
-The same files are read and written by **JavaScript/TypeScript** (Node.js 22 and later; from 1.8.0 a release with the
-Brotli fix, see the packages table below; and browsers) and **.NET 10**. **Python** reads and writes them too
+The same files are read and written by **JavaScript/TypeScript** (Node.js 22 and later, see the packages table
+below; and browsers) and **.NET 10**. **Python** reads and writes them too
 (writing is new in package version 0.3.0, December 2026).
 
 ```js
@@ -88,7 +88,7 @@ foreach (var c in reader.Query<Customer>(c => c.Country == "ZA" && c.Balance > 1
 
 | Platform | Package | Install |
 |---|---|---|
-| Node.js 22+ (from 1.8.0: 22.23.4, 24.22.1 or 26.12.1 and later), TypeScript, browsers | [`@smithsoft-studios/jazmin`](https://www.npmjs.com/package/@smithsoft-studios/jazmin) | `npm install @smithsoft-studios/jazmin` |
+| Node.js 22.23.4, 24.22.1 or 26.15.1 and later, TypeScript, browsers | [`@smithsoft-studios/jazmin`](https://www.npmjs.com/package/@smithsoft-studios/jazmin) | `npm install @smithsoft-studios/jazmin` |
 | .NET 10 (10.0.14 or later for Brotli files) | [`Jazmin`](https://www.nuget.org/packages/Jazmin) | `dotnet add package Jazmin` |
 | ASP.NET Core 10 | [`Jazmin.AspNetCore`](https://www.nuget.org/packages/Jazmin.AspNetCore) (New in 1.2) | `dotnet add package Jazmin.AspNetCore` |
 | Python 3.9+ (its own version numbers, 0.3.0) | [`jazmin`](https://pypi.org/project/jazmin/) | `pip install jazmin` |

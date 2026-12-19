@@ -264,10 +264,13 @@ Files without limits are written exactly as before.
 
 | Library | Needs |
 |---|---|
-| `@smithsoft-studios/jazmin` | Node.js 22 or later; from 1.8.0, Node.js 22.23.4, 24.22.1 or 26.12.1 or later (below); ES modules; no dependencies |
+| `@smithsoft-studios/jazmin` | Node.js 22.23.4, 24.22.1 or 26.15.1 or later (below); ES modules; no dependencies |
 | `@smithsoft-studios/jazmin/browser` | Chrome 103, Firefox 113, Safari 16.4 or later for compression; `https://` or `localhost` for encryption |
 | `Jazmin` | .NET 10; 10.0.14 or later to read Brotli files (below); no third-party dependencies |
 | `Jazmin.AspNetCore` | ASP.NET Core 10 |
+
+**Security note, Node.js 26.** Use 26.15.1 or later with every JAZMIN version: earlier 26.x releases have a critical flaw
+in `JSON.parse` (CVE-2026-143945) that the JSON text in a file could reach. See [Security Model](Security-Model#nodejs-26-and-cve-2026-143945).
 
 **Security note, Node.js and Brotli (1.8.0 and 1.7.3).** Node.js 22.23.4, 24.22.1 and 26.12.1 fix a flaw in the Brotli
 decoder (CVE-2026-111497) that a file made to exploit it can reach; 20.x and older, 23.x and 25.x never will. From
