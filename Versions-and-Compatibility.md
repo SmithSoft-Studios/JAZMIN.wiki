@@ -5,11 +5,13 @@ files. The **file format** has its own version: every 1.x release writes **forma
 
 | Release | Date | Format | Highlights |
 |---|---|---|---|
+| **1.8.5** | 2026-12-19 | 1.0 | Security: Node.js 26 needs 26.15.1 or later (CVE-2026-143945). A damaged file whose table repeats a column name is refused, and in JavaScript so is an empty key or password (`''`): leave the option out. Fixes: export shapes group equal decimals together; package settings that are not a JSON object are damage; .NET's `Verify()` reads the package settings; a publisher result's times keep their milliseconds |
 | **1.8.4** | 2026-10-31 | 1.0 | Fix (JavaScript server): `renderPdf` applies the PDF page settings stored with the shown page (#325) |
 | **1.8.3** | 2026-10-30 | 1.0 | Fixes: saved shapes in shared files are checked against every key in any grant order (#312; a write that 1.8.2 accepted by mistake is now refused, naming the shape, key and column); `applyChanges` on a table with `sortedBy` rewrites the file in order instead of failing (#310); `portableHtml()` puts the publisher add-on inline (#308; copies made by 1.8.0 to 1.8.2 need making again to verify offline) |
 | **1.8.2** | 2026-10-28 | 1.0 | Fix (browser reader): `access.visibleColumnGroups` |
 | **1.8.1** | 2026-10-26 | 1.0 | Security: the .NET library refuses Brotli on runtimes before the CVE-2026-111497 fix (.NET 10.0.14, 11.0.0-rc.3). The viewer shows for every file whether it is signed, and says when a file is damaged; `verify()` in the browser reader |
 | **1.8.0** | 2026-10-23 | 1.0 + writer feature `edit-limits` (only in files with limits per key) | Whole-file checks (`verify()`, `jazmin check`); batch writes and transactions (`beginAppend()`, `openWriter()`); readers kept open (`changed()`, `refresh()`, `JazminReaderCache`); `write({ regroup: true })`; opening fast after many appends, in the browser too; publisher signatures (`verifyPublisher`, `jazmin verify`, the viewer's bar), certified results once SmithSoft's certification service launches; limits per key on what a key may send back. Security: Brotli and CVE-2026-111497 (Node.js 22.23.4, 24.22.1 or 26.12.1 or later). Fixes: upserts where the last row for a key wins, Windows opens while a file is replaced, .NET disposing a reader twice and `Storage()` |
+| **1.7.8** | 2026-12-19 | 1.0 | Security, as in 1.8.5: Node.js 26 needs 26.15.1 or later; repeated column names, and in JavaScript an empty key or password, are refused |
 | **1.7.7** | 2026-10-31 | 1.0 | The 1.8.4 fix for #325 |
 | **1.7.6** | 2026-10-30 | 1.0 | The 1.8.3 fixes for #312 and #310 |
 | **1.7.5** | 2026-10-28 | 1.0 | Fix (browser reader): `access.visibleColumnGroups` |
