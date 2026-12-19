@@ -498,6 +498,9 @@ var s = r.Storage();   // FileBytes, UsedBytes, UnusedBytes, DeletedRows, Delete
 - **Revoking or narrowing** (fewer partitions or groups, an earlier expiry, offline to online) needs `update()` or
   `compact()`, because only a full rewrite re-locks the file with fresh secrets. `append` refuses with *"The grant for
   … is narrower than before"*.
+- **An online key keeps its unlock token** when `append` grants it again. To cancel a token, grant the key again with
+  `update()`: the file gets fresh secrets and the key a new token
+  ([Time-Limited Access](Time-Limited-Access#what-it-does-and-doesnt-guarantee)).
 - **Expired grants** are dropped by every rewrite.
 - **Regrouping:** each append starts new chunks for the partitions it touches, so after a year of small syncs a
   person's rows sit in hundreds of tiny chunks. `compact({ key, regroup: true })` (.NET

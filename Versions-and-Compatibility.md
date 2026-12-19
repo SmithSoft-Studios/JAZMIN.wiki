@@ -5,6 +5,7 @@ files. The **file format** has its own version: every 1.x release writes **forma
 
 | Release | Date | Format | Highlights |
 |---|---|---|---|
+| **1.8.7** | 2026-12-19 | 1.0 | Security: `append` keeps an online key's unlock token when it grants the key again. It gave the key another one, but whoever had the old token and the key could still get at data added later, with modified software. If you cancelled a token with `append`, run `compact` or `update` on the file once; to cancel one, use `update` |
 | **1.8.6** | 2026-12-19 | 1.0 | Security: in a column masked in some rows only, a row changed so that it matches the mask's `rows` is masked; its value stayed readable in `<column>_unmasked` (also in 1.7.8). If you update such files, write them again once with `update` or `compact`. Setting a masked column to null leaves no old value; `keyColumns` naming such a column is refused |
 | **1.8.5** | 2026-12-19 | 1.0 | Security: Node.js 26 needs 26.15.1 or later (CVE-2026-143945). A damaged file whose table repeats a column name is refused, and in JavaScript so is an empty key or password (`''`): leave the option out. Fixes: export shapes group equal decimals together; package settings that are not a JSON object are damage; .NET's `Verify()` reads the package settings; a publisher result's times keep their milliseconds |
 | **1.8.4** | 2026-10-31 | 1.0 | Fix (JavaScript server): `renderPdf` applies the PDF page settings stored with the shown page (#325) |
@@ -12,6 +13,7 @@ files. The **file format** has its own version: every 1.x release writes **forma
 | **1.8.2** | 2026-10-28 | 1.0 | Fix (browser reader): `access.visibleColumnGroups` |
 | **1.8.1** | 2026-10-26 | 1.0 | Security: the .NET library refuses Brotli on runtimes before the CVE-2026-111497 fix (.NET 10.0.14, 11.0.0-rc.3). The viewer shows for every file whether it is signed, and says when a file is damaged; `verify()` in the browser reader |
 | **1.8.0** | 2026-10-23 | 1.0 + writer feature `edit-limits` (only in files with limits per key) | Whole-file checks (`verify()`, `jazmin check`); batch writes and transactions (`beginAppend()`, `openWriter()`); readers kept open (`changed()`, `refresh()`, `JazminReaderCache`); `write({ regroup: true })`; opening fast after many appends, in the browser too; publisher signatures (`verifyPublisher`, `jazmin verify`, the viewer's bar), certified results once SmithSoft's certification service launches; limits per key on what a key may send back. Security: Brotli and CVE-2026-111497 (Node.js 22.23.4, 24.22.1 or 26.12.1 or later). Fixes: upserts where the last row for a key wins, Windows opens while a file is replaced, .NET disposing a reader twice and `Storage()` |
+| **1.7.10** | 2026-12-19 | 1.0 | Security: the 1.8.7 fix for unlock tokens. If you cancelled a token with `append`, run `compact` or `update` on the file once |
 | **1.7.9** | 2026-12-19 | 1.0 | Security: the 1.8.6 fix for columns masked in some rows only. If you update such files, write them again once with `update` or `compact` |
 | **1.7.8** | 2026-12-19 | 1.0 | Security, as in 1.8.5: Node.js 26 needs 26.15.1 or later; repeated column names, and in JavaScript an empty key or password, are refused |
 | **1.7.7** | 2026-10-31 | 1.0 | The 1.8.4 fix for #325 |
@@ -37,6 +39,7 @@ format 1.0 written by any 1.x release and, since 0.3.0, writes format 1.0 ([Quic
 
 | Python package | Date | Format | Highlights |
 |---|---|---|---|
+| **0.4.0** | 2026-12-19 | reads and writes 1.0 | Changes files shared with access keys: `update` grants and revokes keys, `append` grants them; `append` stores and removes embedded files and gives nested columns new fields; both keep embedded files, settings, saved shapes, locks and masked columns |
 | **0.3.0** | 2026-12-19 | reads and writes 1.0 | Writes files: plain, encrypted or shared with access keys, with indexes, several tables and embedded files; `update`, `append` and change files; online keys, locks and masked columns; export shapes to JSON and XML; `to_arrow()`; publisher signatures checked |
 | 0.2.0 | 2026-12-15 | reads 1.0 | Reads files shared with access keys (signature, digests and expiry checked) and embedded files, whole or in part |
 | 0.1.0 | 2026-12-15 | reads 1.0 | The first release: files with no key, a key or a password; filters that use statistics and indexes; rows as dicts with Python's types; `to_pandas()`; wheels for Linux, Windows and macOS |

@@ -213,6 +213,11 @@ access to a shared signed file, and read-only copies couldn't be updated.
 - **Online expiry stops keys that have no token yet.** A token obtained before the expiry still opens the copies it was
   issued for, until the owner rewrites the file. For a complete cut-off, compact or update after the expiry, or revoke
   the key.
+- **To cancel an unlock token** that leaked, use `update()` and grant the key again as an online one (`mode: 'online'`,
+  .NET `Mode = JazminGrantMode.Online`). Then issue its new token (`issueUnlockToken` / `JazminFile.IssueUnlockToken`).
+  The old token opens nothing of the new file; copies made before stay readable with it. An `append()` can't cancel a
+  token: from 1.8.7 (1.7.10 on the 1.7 line) it keeps the token the key has. Earlier releases gave the key another one,
+  but the old token could still lead to new data: if you did that, run `compact()` or `update()` on the file once.
 - **The owner key never expires.**
 - **The reader's `now` option is deprecated** and will be removed in 2.0: setting it back lets an expired key open a
   file. Don't use it in applications.

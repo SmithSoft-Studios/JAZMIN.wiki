@@ -1,10 +1,11 @@
 # Quick Start: Python
 
-Read and write JAZMIN files from Python in about ten minutes. (Package version 0.3.0, December 2026.)
+Read and write JAZMIN files from Python in about ten minutes. (Package version 0.4.0, December 2026.)
 
-**Since version 0.3.0 the package writes files too**, and changes them in place. The
+**The package reads, writes and changes files.** Since version 0.4.0 that includes files shared with access keys: `update`
+and `append` grant keys access, and `update` revokes it. The
 [JavaScript](Quick-Start-JavaScript) and [.NET](Quick-Start-DotNet) libraries read what it writes, and it reads what
-they write. Version 0.2.0 only reads: `pip install --upgrade jazmin`.
+they write. To have the latest version: `pip install --upgrade jazmin`.
 
 **You need:** Python 3.9 or later.
 
@@ -253,7 +254,7 @@ with jazmin.open("payments.jzm") as reader:
 
 ```text
 {'row_count': 3, 'inserted': 0, 'updated': 1, 'deleted': 0}
-{'row_count': 4, 'inserted': 1, 'updated': 0, 'deleted': 0, 'append_count': 1, 'deleted_row_count': 0}
+{'row_count': 4, 'inserted': 1, 'updated': 0, 'deleted': 0, 'append_count': 1, 'deleted_row_count': 0, 'expired_grants_removed': 0}
 [{'id': 1, 'branch': 'George', 'name': 'Thandi'}, {'id': 2, 'branch': 'Knysna', 'name': 'Pieter'}, {'id': 3, 'branch': 'Paarl', 'name': 'Lerato'}, {'id': 4, 'branch': 'Paarl', 'name': 'Sipho'}]
 ```
 
@@ -261,7 +262,52 @@ with jazmin.open("payments.jzm") as reader:
 file. Both also take `upsert` (with `key_columns`) and `delete`
 ([Updating, Appending and Compacting](Updating-Appending-and-Compacting)).
 
-## Also in 0.3.0
+## 8. Change who opens a shared file (new in 0.4.0)
+
+```python
+import jazmin
+
+with jazmin.open("payments.jzm") as reader:
+    columns, rows = reader.columns, list(reader)
+owner = jazmin.generate_key()
+thandi, pieter = jazmin.generate_access_key(owner), jazmin.generate_access_key(owner)
+jazmin.write("team.jzm", columns, rows, key=owner, access={
+    "partition_by": "branch",
+    "grants": [{"key": thandi, "rows": ["George"], "label": "Thandi"}],
+})
+
+def ids(key):
+    with jazmin.open("team.jzm", key=key) as reader:
+        return sorted(row["id"] for row in reader)
+
+# An append: a new key, and more for Thandi, without writing the file again
+jazmin.append("team.jzm", key=owner, grants=[
+    {"key": pieter, "rows": ["Paarl"], "label": "Pieter"},
+    {"key": thandi, "rows": ["George", "Knysna"], "label": "Thandi"},
+])
+print("Thandi", ids(thandi), "Pieter", ids(pieter))
+
+# An update: the file is written again with new secrets, and Pieter's key opens nothing of it
+jazmin.update("team.jzm", key=owner, revoke=[pieter])
+try:
+    ids(pieter)
+except jazmin.JazminKeyError as error:
+    print(error)
+```
+
+```text
+Thandi [1, 2] Pieter [3, 4]
+This key has not been granted access to this file
+```
+
+- A grant **replaces** the key's old one: `rows` or `columns` left out mean all of them.
+- **An append only gives more.** It keeps the file's secrets, so a grant that opens less, expires earlier or has another
+  unlock token is refused: use `update`. A revoked key still opens copies made before.
+- `append` also stores and removes embedded files (`add_files=`, `remove_files=`), and gives lists and objects new fields
+  (`columns=`).
+- Embedded files, document settings, saved shapes, locks and masked columns stay when a file is updated or appended to.
+
+## Also in the package
 
 - **Export shapes** ([Export Shapes](Export-Shapes)): `reader.to_json(shape)` and `reader.to_xml(shape)`.
 - **Locks:** `reader.unlock(name, password=...)` opens locked files and masked columns.
@@ -270,11 +316,12 @@ file. Both also take `upsert` (with `key_columns`) and `delete`
 
 ## What it does not do yet
 
-| Not yet in 0.3.0 | What happens |
-|---|---|
-| `update` of a shared file, or of one with embedded files, document settings or saved shapes | Refused; the file is left as it was |
-| `append` to a shared file: rows of a partition it does not have yet, or a file with a grant that has expired | Refused; the file is left as it was |
-| New columns in `append` | Refused; the file is left as it was |
+Not yet in 0.4.0; the JavaScript and .NET libraries do these:
+
+- `update` that adds or removes embedded files (`append` does), or changes document settings, saved shapes, locks, masks,
+  tables, indexes or the sort order.
+- `compact`. An `update` writes the file again whole, which also drops deleted rows.
+- Writing straight from a pandas `DataFrame` or an Arrow table.
 
 ## Errors
 
@@ -297,10 +344,10 @@ All are `jazmin.JazminError`.
   the same core. The JavaScript and .NET libraries stay as they are.
 - The cryptography is not our own: it comes from [aws-lc-rs](https://github.com/aws/aws-lc-rs).
 - The format has a [conformance suite](https://github.com/SmithSoft-Studios/JAZMIN/tree/main/spec/conformance):
-  cases that every implementation runs against the same files. Version 0.3.0 passes all 729 of its cases, through
+  cases that every implementation runs against the same files. Version 0.4.0 passes all 729 of its cases, through
   its Python API, on every build.
 
 More: the [package's page on PyPI](https://pypi.org/project/jazmin/) and section 27 of the
 [User Guide](https://github.com/SmithSoft-Studios/JAZMIN/blob/main/docs/USER-GUIDE.md#27-python-guide).
 
-The outputs on this page are what version 0.3.0 from PyPI prints.
+The outputs on this page are what version 0.4.0 from PyPI prints.

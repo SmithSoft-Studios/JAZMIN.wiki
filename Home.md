@@ -13,7 +13,7 @@ normally keep in a JSON array, a CSV file or a database export. A JAZMIN file (`
 
 The same files are read and written by **JavaScript/TypeScript** (Node.js 22 and later, see the packages table
 below; and browsers) and **.NET 10**. **Python** reads and writes them too
-(writing is new in package version 0.3.0, December 2026).
+(since package version 0.4.0, December 2026, it also updates shared files).
 
 ```js
 import { JazminKey, open, write } from '@smithsoft-studios/jazmin';
@@ -91,7 +91,7 @@ foreach (var c in reader.Query<Customer>(c => c.Country == "ZA" && c.Balance > 1
 | Node.js 22.23.4, 24.22.1 or 26.15.1 and later, TypeScript, browsers | [`@smithsoft-studios/jazmin`](https://www.npmjs.com/package/@smithsoft-studios/jazmin) | `npm install @smithsoft-studios/jazmin` |
 | .NET 10 (10.0.14 or later for Brotli files) | [`Jazmin`](https://www.nuget.org/packages/Jazmin) | `dotnet add package Jazmin` |
 | ASP.NET Core 10 | [`Jazmin.AspNetCore`](https://www.nuget.org/packages/Jazmin.AspNetCore) (New in 1.2) | `dotnet add package Jazmin.AspNetCore` |
-| Python 3.9+ (its own version numbers, 0.3.0) | [`jazmin`](https://pypi.org/project/jazmin/) | `pip install jazmin` |
+| Python 3.9+ (its own version numbers, 0.4.0) | [`jazmin`](https://pypi.org/project/jazmin/) | `pip install jazmin` |
 
 Every runnable JavaScript and C# example in this wiki is checked against the libraries with
 `tools/check-examples.mjs`: the output shown under an example is what it prints. The Python examples were run
