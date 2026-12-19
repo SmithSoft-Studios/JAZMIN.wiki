@@ -29,11 +29,12 @@ files. The **file format** has its own version: every 1.x release writes **forma
 | 1.0.0 | 2026-10-04 | 1.0 | The first published release |
 
 **The Python package** (`jazmin` on PyPI) has its own version numbers, apart from the libraries'. It reads files of
-format 1.0 written by any 1.x release, and does not write yet ([Quick Start: Python](Quick-Start-Python)).
+format 1.0 written by any 1.x release and, since 0.3.0, writes format 1.0 ([Quick Start: Python](Quick-Start-Python)).
 
 | Python package | Date | Format | Highlights |
 |---|---|---|---|
-| **0.2.0** | 2026-12-15 | reads 1.0 | Reads files shared with access keys (signature, digests and expiry checked) and embedded files, whole or in part |
+| **0.3.0** | 2026-12-19 | reads and writes 1.0 | Writes files: plain, encrypted or shared with access keys, with indexes, several tables and embedded files; `update`, `append` and change files; online keys, locks and masked columns; export shapes to JSON and XML; `to_arrow()`; publisher signatures checked |
+| 0.2.0 | 2026-12-15 | reads 1.0 | Reads files shared with access keys (signature, digests and expiry checked) and embedded files, whole or in part |
 | 0.1.0 | 2026-12-15 | reads 1.0 | The first release: files with no key, a key or a password; filters that use statistics and indexes; rows as dicts with Python's types; `to_pandas()`; wheels for Linux, Windows and macOS |
 
 Releases before 1.0.0 (0.1–0.3) wrote pre-release draft formats. Current readers refuse those files with *"This file

@@ -1,22 +1,23 @@
 # Quick Start: Python
 
-Read a JAZMIN file from Python in about five minutes. (New in December 2026: package version 0.2.0.)
+Read and write JAZMIN files from Python in about ten minutes. (Package version 0.3.0, December 2026.)
 
-**The Python package reads files; it does not write them yet.** Write files with the
-[JavaScript](Quick-Start-JavaScript) or [.NET](Quick-Start-DotNet) library, or with the
-[command-line tool](Command-Line-Tool).
+**Since version 0.3.0 the package writes files too**, and changes them in place. The
+[JavaScript](Quick-Start-JavaScript) and [.NET](Quick-Start-DotNet) libraries read what it writes, and it reads what
+they write. Version 0.2.0 only reads: `pip install --upgrade jazmin`.
 
 **You need:** Python 3.9 or later.
 
 ```bash
 pip install jazmin
 pip install jazmin[pandas]    # with pandas, for to_pandas()
+pip install jazmin[arrow]     # with pyarrow, for to_arrow()
 ```
 
 There is a ready-built package for Linux (x86-64 and arm64; glibc 2.28 or later, or Alpine), Windows (x86-64 and
 arm64) and macOS (arm64 and x86-64), so nothing is compiled when you install it.
 
-**The examples use the format's own test files**, which anyone may download from the
+**The reading examples use the format's own test files**, which anyone may download from the
 [repository](https://github.com/SmithSoft-Studios/JAZMIN/tree/main/spec/fixtures). Save `js-plain.jzm` as
 `people.jzm`, `js-key.jzm` as `people-key.jzm`, `js-access.jzm` as `people-shared.jzm`, `js-files-key.jzm` as
 `people-files.jzm`, and `keys.json` under its own name. The keys in `keys.json` are made up and published on purpose:
@@ -110,6 +111,21 @@ with jazmin.open("people.jzm") as reader:
 memory. A loop over `reader`, `rows()` or `find()` reads a part of the table at a time, so it stays small in memory
 on a large file.
 
+**Arrow** (since 0.3.0; `pip install jazmin[arrow]`): `to_arrow` gives a pyarrow `Table`, and is the quicker way for a
+large table.
+
+```python
+import jazmin
+
+with jazmin.open("people.jzm") as reader:
+    table = reader.to_arrow({"country": "ZA"}, select=["id", "score"])
+    print(table.num_rows, "rows;", table.column_names)
+```
+
+```text
+80 rows; ['id', 'score']
+```
+
 ## 4. Keys, shared files and embedded files
 
 ```python
@@ -153,17 +169,112 @@ index.html text/html 23
 - **Several tables** ([Several Tables](Several-Tables)): `jazmin.open(path, table="orders")`, and
   `reader.table("customers")` for another table of the same open file.
 
+## 5. Write a file
+
+```python
+import jazmin
+from datetime import datetime, timezone
+from decimal import Decimal
+
+columns = [
+    {"name": "id", "type": "int", "nullable": False},
+    {"name": "branch", "type": "string"},
+    {"name": "name", "type": "string"},
+    {"name": "paid", "type": "decimal"},
+    {"name": "at", "type": "datetime"},
+]
+at = datetime(2026, 12, 1, 9, 30, tzinfo=timezone.utc)
+rows = [
+    {"id": 1, "branch": "George", "name": "Thandi", "paid": Decimal("120.50"), "at": at},
+    {"id": 2, "branch": "George", "name": "Pieter", "paid": Decimal("80.00"), "at": at},
+    {"id": 3, "branch": "Paarl", "name": "Lerato", "paid": Decimal("99.95"), "at": None},
+]
+print(jazmin.write("payments.jzm", columns, rows, indexes=[("name", "sorted")]), "rows written")
+
+with jazmin.open("payments.jzm") as reader:
+    print(list(reader.find({"name": "Lerato"})))
+```
+
+```text
+3 rows written
+[{'id': 3, 'branch': 'Paarl', 'name': 'Lerato', 'paid': Decimal('99.95'), 'at': None}]
+```
+
+- A column is a `dict` with a `name` and a `type` (the types in the table above). A row is a `dict`, or a tuple in the
+  order of the columns.
+- A value must be of its column's type: one that does not fit is refused with `JazminValidationError`, which names the
+  column. A `datetime` needs a time zone.
+- `rows` may be any iterable. For rows that arrive over time, use `with jazmin.Writer(path, columns) as writer:` and
+  `writer.write_row(row)`. One part of the table is in memory at a time.
+- `password="..."` or `key=jazmin.generate_key()` encrypts the whole file.
+
+## 6. Share a file with access keys
+
+```python
+import jazmin
+
+with jazmin.open("payments.jzm") as reader:
+    columns, rows = reader.columns, list(reader)
+
+owner = jazmin.generate_key()                # "jzk1-...": the owner's key, keep it safe
+thandi = jazmin.generate_access_key(owner)   # "jza1-...": give it to Thandi
+
+jazmin.write("payments-shared.jzm", columns, rows, key=owner, access={
+    "partition_by": "branch",
+    "column_groups": {"money": ["paid"]},
+    "grants": [{"key": thandi, "rows": ["George"], "columns": ["*"], "label": "Thandi"}],
+})
+
+with jazmin.open("payments-shared.jzm", key=thandi) as reader:
+    print([c["name"] for c in reader.columns])
+    print(list(reader.rows(select=["id", "name"])))
+```
+
+```text
+['id', 'branch', 'name', 'at']
+[{'id': 1, 'name': 'Thandi'}, {'id': 2, 'name': 'Pieter'}]
+```
+
+Thandi's key reads the rows of George, without the column `paid` ([Access Control](Access-Control)). Grants can also
+expire or need an unlock token ([Time-Limited Access](Time-Limited-Access)), and a column can be masked
+([Masked Columns](Masked-Columns)).
+
+## 7. Change a file
+
+```python
+import jazmin
+
+print(jazmin.update("payments.jzm", set={"branch": "Knysna"}, where={"id": 2}))
+print(jazmin.append("payments.jzm", insert=[{"id": 4, "branch": "Paarl", "name": "Sipho"}]))
+
+with jazmin.open("payments.jzm") as reader:
+    print(list(reader.rows(select=["id", "branch", "name"])))
+```
+
+```text
+{'row_count': 3, 'inserted': 0, 'updated': 1, 'deleted': 0}
+{'row_count': 4, 'inserted': 1, 'updated': 0, 'deleted': 0, 'append_count': 1, 'deleted_row_count': 0}
+[{'id': 1, 'branch': 'George', 'name': 'Thandi'}, {'id': 2, 'branch': 'Knysna', 'name': 'Pieter'}, {'id': 3, 'branch': 'Paarl', 'name': 'Lerato'}, {'id': 4, 'branch': 'Paarl', 'name': 'Sipho'}]
+```
+
+`update` writes the file again in its place; `append` adds to it without writing it again, which is quicker on a large
+file. Both also take `upsert` (with `key_columns`) and `delete`
+([Updating, Appending and Compacting](Updating-Appending-and-Compacting)).
+
+## Also in 0.3.0
+
+- **Export shapes** ([Export Shapes](Export-Shapes)): `reader.to_json(shape)` and `reader.to_xml(shape)`.
+- **Locks:** `reader.unlock(name, password=...)` opens locked files and masked columns.
+- **Change files** ([Sending Records Back](Sending-Records-Back)): `jazmin.write_changes` and `jazmin.apply_changes`.
+- **Who published a file** ([Verified Publishers](Verified-Publishers)): `jazmin.verify_publisher` checks it.
+
 ## What it does not do yet
 
-| Not yet in 0.2.0 | What happens |
+| Not yet in 0.3.0 | What happens |
 |---|---|
-| Writing files | There are no calls for it |
-| Online keys ([Time-Limited Access](Time-Limited-Access)) | Refused with `JazminUnlockRequiredError` |
-| [Masked columns](Masked-Columns) | The column is not shown |
-| Locked embedded files | Refused with `JazminUnsupportedError` |
-| Checking who published a file ([Verified Publishers](Verified-Publishers)) | There are no calls for it |
-
-Nothing is answered wrongly: what the package cannot read, it refuses.
+| `update` of a shared file, or of one with embedded files, document settings or saved shapes | Refused; the file is left as it was |
+| `append` to a shared file: rows of a partition it does not have yet, or a file with a grant that has expired | Refused; the file is left as it was |
+| New columns in `append` | Refused; the file is left as it was |
 
 ## Errors
 
@@ -172,23 +283,24 @@ Nothing is answered wrongly: what the package cannot read, it refuses.
 | `jazmin.JazminFormatError` | The file is not a JAZMIN file, or is damaged |
 | `jazmin.JazminKeyError` | No key, the wrong key or password, or a row this access key cannot see |
 | `jazmin.JazminAccessExpiredError` | The access key has expired (a `JazminKeyError`) |
-| `jazmin.JazminUnlockRequiredError` | The access key is an online key (a `JazminKeyError`) |
-| `jazmin.JazminValidationError` | The request is wrong: an unknown column or table, a bad filter |
+| `jazmin.JazminUnlockRequiredError` | The access key is an online key, and no unlock token was given (a `JazminKeyError`) |
+| `jazmin.JazminFileLockedError` | The embedded file is behind a lock that has not been opened (a `JazminKeyError`) |
+| `jazmin.JazminValidationError` | The request is wrong: an unknown column or table, a bad filter, a value that does not fit its column |
 | `jazmin.JazminUnsupportedError` | A part of a file this version does not read yet |
 
 All are `jazmin.JazminError`.
 
 ## How it is built, and how it is proved
 
-- The reading is done by a core written in Rust, in the same
+- The reading and writing are done by a core written in Rust, in the same
   [repository](https://github.com/SmithSoft-Studios/JAZMIN/tree/main/rust/jazmin). Later languages will be built on
   the same core. The JavaScript and .NET libraries stay as they are.
 - The cryptography is not our own: it comes from [aws-lc-rs](https://github.com/aws/aws-lc-rs).
 - The format has a [conformance suite](https://github.com/SmithSoft-Studios/JAZMIN/tree/main/spec/conformance):
-  cases that every implementation runs against the same files. Version 0.2.0 passes all 322 of its cases, through
+  cases that every implementation runs against the same files. Version 0.3.0 passes all 729 of its cases, through
   its Python API, on every build.
 
 More: the [package's page on PyPI](https://pypi.org/project/jazmin/) and section 27 of the
-[User Guide](https://github.com/SmithSoft-Studios/JAZMIN/blob/main/docs/USER-GUIDE.md#27-python-guide-reading).
+[User Guide](https://github.com/SmithSoft-Studios/JAZMIN/blob/main/docs/USER-GUIDE.md#27-python-guide).
 
-The outputs on this page are what version 0.2.0 from PyPI prints for these files.
+The outputs on this page are what version 0.3.0 from PyPI prints.

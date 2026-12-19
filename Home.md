@@ -12,8 +12,8 @@ normally keep in a JSON array, a CSV file or a database export. A JAZMIN file (`
 - **Convertible:** to and from JSON, CSV and XML in one call, including nested JSON and XML shapes.
 
 The same files are read and written by **JavaScript/TypeScript** (Node.js 22 and later; from 1.8.0 a release with the
-Brotli fix, see the packages table below; and browsers) and **.NET 10**. **Python** reads them (new in December 2026;
-it does not write yet).
+Brotli fix, see the packages table below; and browsers) and **.NET 10**. **Python** reads and writes them too
+(writing is new in package version 0.3.0, December 2026).
 
 ```js
 import { JazminKey, open, write } from '@smithsoft-studios/jazmin';
@@ -50,7 +50,7 @@ foreach (var c in reader.Query<Customer>(c => c.Country == "ZA" && c.Balance > 1
 | Decide whether JAZMIN fits my data | [Why JAZMIN](Why-JAZMIN) |
 | Try it in Node.js or TypeScript (5 minutes) | [Quick Start: JavaScript](Quick-Start-JavaScript) |
 | Try it in C# (5 minutes) | [Quick Start: .NET](Quick-Start-DotNet) |
-| Read a file from Python (5 minutes) | [Quick Start: Python](Quick-Start-Python) |
+| Read and write files from Python (10 minutes) | [Quick Start: Python](Quick-Start-Python) |
 | Understand chunks, statistics and indexes | [Core Concepts](Core-Concepts) |
 | Replace JSON files or Newtonsoft.Json | [Migrating from JSON and Newtonsoft](Migrating-from-JSON-and-Newtonsoft) |
 
@@ -91,7 +91,7 @@ foreach (var c in reader.Query<Customer>(c => c.Country == "ZA" && c.Balance > 1
 | Node.js 22+ (from 1.8.0: 22.23.4, 24.22.1 or 26.12.1 and later), TypeScript, browsers | [`@smithsoft-studios/jazmin`](https://www.npmjs.com/package/@smithsoft-studios/jazmin) | `npm install @smithsoft-studios/jazmin` |
 | .NET 10 (10.0.14 or later for Brotli files) | [`Jazmin`](https://www.nuget.org/packages/Jazmin) | `dotnet add package Jazmin` |
 | ASP.NET Core 10 | [`Jazmin.AspNetCore`](https://www.nuget.org/packages/Jazmin.AspNetCore) (New in 1.2) | `dotnet add package Jazmin.AspNetCore` |
-| Python 3.9+ (reading only; its own version numbers, 0.2.0) | [`jazmin`](https://pypi.org/project/jazmin/) | `pip install jazmin` |
+| Python 3.9+ (its own version numbers, 0.3.0) | [`jazmin`](https://pypi.org/project/jazmin/) | `pip install jazmin` |
 
 Every runnable JavaScript and C# example in this wiki is checked against the libraries with
 `tools/check-examples.mjs`: the output shown under an example is what it prints. The Python examples were run
