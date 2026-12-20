@@ -168,7 +168,7 @@ is written. Earlier releases (from 1.7.0, and Python 0.3.0 and 0.4.0 in new file
 columns without being granted them.
 
 **If you have a file with such a group and a masked column:** open it with each key and look at the columns it sees
-(`reader.columns`, in each table). If a key sees too much, write the file again with another name for the group. Copies
+(`reader.columns`, in each table), before and after opening the mask's lock. If a key sees too much, write the file again with another name for the group. Copies
 already given out stay readable.
 
 ## In the web viewer
