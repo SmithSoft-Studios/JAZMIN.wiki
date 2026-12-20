@@ -1,6 +1,6 @@
 # Quick Start: Python
 
-Read and write JAZMIN files from Python in about ten minutes. (Package version 0.4.0, December 2026.)
+Read and write JAZMIN files from Python in about ten minutes. (Package version 0.5.0, December 2026.)
 
 **The package reads, writes and changes files.** Since version 0.4.0 that includes files shared with access keys: `update`
 and `append` grant keys access, and `update` revokes it. The
@@ -12,7 +12,7 @@ they write. To have the latest version: `pip install --upgrade jazmin`.
 ```bash
 pip install jazmin
 pip install jazmin[pandas]    # with pandas, for to_pandas()
-pip install jazmin[arrow]     # with pyarrow, for to_arrow()
+pip install jazmin[arrow]     # with pyarrow, for to_arrow() and to write pandas and Arrow tables
 ```
 
 There is a ready-built package for Linux (x86-64 and arm64; glibc 2.28 or later, or Alpine), Windows (x86-64 and
@@ -262,7 +262,7 @@ with jazmin.open("payments.jzm") as reader:
 file. Both also take `upsert` (with `key_columns`) and `delete`
 ([Updating, Appending and Compacting](Updating-Appending-and-Compacting)).
 
-## 8. Change who opens a shared file (new in 0.4.0)
+## 8. Change who opens a shared file (since 0.4.0)
 
 ```python
 import jazmin
@@ -307,6 +307,71 @@ This key has not been granted access to this file
   (`columns=`).
 - Embedded files, document settings, saved shapes, locks and masked columns stay when a file is updated or appended to.
 
+## 9. Write a pandas or Arrow table (new in 0.5.0)
+
+```python
+import jazmin
+import pandas as pd
+
+frame = pd.DataFrame({
+    "id": [1, 2, 3],
+    "name": ["Thandi", "Pieter", "Lerato"],
+    "card": ["4111-1111-1111-4821", "5500-0000-0000-0004", None],
+})
+print(jazmin.write("cards.jzm", rows=frame), "rows written")
+
+with jazmin.open("cards.jzm") as reader:
+    print([(c["name"], c["type"]) for c in reader.columns])
+```
+
+```text
+3 rows written
+[('id', 'int'), ('name', 'string'), ('card', 'string')]
+```
+
+Without `columns`, they are made from the table's own. `append` and `update` take such a table in place of rows too. It needs
+pyarrow (`pip install jazmin[arrow]`).
+
+## 10. Change more of a file (new in 0.5.0)
+
+`update` changes almost everything in a file, in one go:
+
+```python
+import jazmin
+
+with jazmin.open("cards.jzm") as reader:
+    columns, rows = reader.columns, list(reader)
+owner = jazmin.generate_key()
+thandi = jazmin.generate_access_key(owner)
+jazmin.write("members.jzm", columns, rows, key=owner, access={"grants": [{"key": thandi}]})
+
+jazmin.update("members.jzm", key=owner,
+              sorted_by=["name"],
+              indexes={"id": ["sorted"]},
+              locks=[{"id": "pay", "password": "a long passphrase"}],
+              masks={"card": {"lock": "pay", "show": {"last": 4}}},
+              add_files=[{"path": "readme.txt", "content": "Members, December"}])
+
+with jazmin.open("members.jzm", key=thandi) as reader:
+    for row in reader:
+        print(row)
+    reader.unlock("pay", password="a long passphrase")
+    print(reader.get(1)["card"])                # the second row
+```
+
+```text
+{'id': 3, 'name': 'Lerato', 'card_shown': None}
+{'id': 2, 'name': 'Pieter', 'card_shown': '••••0004'}
+{'id': 1, 'name': 'Thandi', 'card_shown': '••••4821'}
+5500-0000-0000-0004
+```
+
+- **Also:** `add_tables=`, `remove_tables=`, `rename_tables=` and `links=`; new fields in lists and objects (`columns=`);
+  document settings (`package=`) and saved shapes. `tables=` gives the changes of the file's other tables.
+- **A mask** ([Masked Columns](Masked-Columns)) goes to every key that had the column. `masks={"card": None}` takes it away.
+- **On a large file,** `progress=` takes a function that is told how far the update is. Ctrl+C stops it, and the file is
+  then as it was.
+
 ## Also in the package
 
 - **Export shapes** ([Export Shapes](Export-Shapes)): `reader.to_json(shape)` and `reader.to_xml(shape)`.
@@ -316,12 +381,10 @@ This key has not been granted access to this file
 
 ## What it does not do yet
 
-Not yet in 0.4.0; the JavaScript and .NET libraries do these:
+Not yet in 0.5.0; the JavaScript and .NET libraries do these:
 
-- `update` that adds or removes embedded files (`append` does), or changes document settings, saved shapes, locks, masks,
-  tables, indexes or the sort order.
 - `compact`. An `update` writes the file again whole, which also drops deleted rows.
-- Writing straight from a pandas `DataFrame` or an Arrow table.
+- Reading and writing CSV, and transactions.
 
 ## Errors
 
@@ -344,10 +407,10 @@ All are `jazmin.JazminError`.
   the same core. The JavaScript and .NET libraries stay as they are.
 - The cryptography is not our own: it comes from [aws-lc-rs](https://github.com/aws/aws-lc-rs).
 - The format has a [conformance suite](https://github.com/SmithSoft-Studios/JAZMIN/tree/main/spec/conformance):
-  cases that every implementation runs against the same files. Version 0.4.0 passes all 729 of its cases, through
+  cases that every implementation runs against the same files. Version 0.5.0 passes all 729 of its cases, through
   its Python API, on every build.
 
 More: the [package's page on PyPI](https://pypi.org/project/jazmin/) and section 27 of the
 [User Guide](https://github.com/SmithSoft-Studios/JAZMIN/blob/main/docs/USER-GUIDE.md#27-python-guide).
 
-The outputs on this page are what version 0.4.0 from PyPI prints.
+The outputs on this page are what version 0.5.0 from PyPI prints.

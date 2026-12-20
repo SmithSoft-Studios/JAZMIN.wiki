@@ -152,12 +152,24 @@ value in both columns, and the column can't be one of `keyColumns`.
 - **Its shown and unmasked columns go with it** (a group of their own, `mask.<column>.open`, granted only with the
   masked column), so a key without the masked column sees nothing of it, as the reception key above. A shown column
   you fill yourself (`show: { column }`) stays in the group you put it in.
+- **Your own column groups** need other names than these two: see below.
 - **Locks:** a password lock can be guessed offline by whoever has the file and a key granted the column, as fast as
   PBKDF2 allows: use long passphrases. An online lock's secret isn't in the file. See
   [locked files](Embedded-Files-and-Documents#locked-files-a-password-or-2fa-as-well-as-the-key-170) for both, and
   [key services](Time-Limited-Access#key-services-for-locked-files-and-masked-columns-170) for tokens after 2FA.
 - **The owner** sees every value. For the owner, `reader.locks` also lists locks only masked columns use, and
   `reader.masked` gives each column's `show` and `rows`, so tools can show and change them.
+
+### Your own column groups: use other names
+
+Don't name a column group of your own `mask.<column>` or `mask.<column>.open`, in any table of the file. From 1.8.8 (1.7.11
+on the 1.7 line, 0.5.0 in Python) a mask that needs such a group is refused when the group has other columns, and nothing
+is written. Earlier releases (from 1.7.0, and Python 0.3.0 and 0.4.0 in new files) used the group for the mask, so keys could read its other
+columns without being granted them.
+
+**If you have a file with such a group and a masked column:** open it with each key and look at the columns it sees
+(`reader.columns`, in each table). If a key sees too much, write the file again with another name for the group. Copies
+already given out stay readable.
 
 ## In the web viewer
 
