@@ -435,6 +435,41 @@ async forms when a button or a timeout must be able to stop the read. In .NET, c
 time left can be worked out from the speed so far: `elapsed / done * (total - done)`. Rewrites report progress too: see
 [Updating, Appending and Compacting](Updating-Appending-and-Compacting#progress-and-stop-for-rewrites-170).
 
+## In Python
+
+The Python package reads the same files with the same [filter language](Filter-Language): a filter is a dict.
+
+```python
+import jazmin
+
+columns = [{"name": "id", "type": "int"}, {"name": "name", "type": "string"},
+           {"name": "country", "type": "string"}, {"name": "score", "type": "float", "nullable": True}]
+rows = [(1, "Ann Smith", "ZA", 9.5), (2, "Bob Ndlovu", "NA", 7.0), (3, "Cas Smith", "ZA", None), (4, "Dee Botha", "BW", 8.25)]
+jazmin.write("people.jzm", columns, rows, indexes=[("id", "sorted"), ("name", "trigram")])
+
+with jazmin.open("people.jzm") as reader:
+    print(len(reader), [c["name"] for c in reader.columns])
+    for row in reader.find({"country": "ZA", "name": {"icontains": "smith"}}, select=["id", "name"]):
+        print(row)
+    print(reader.count({"score": {"gte": 8}}))
+    print(reader.get(1))                                   # by row number, from 0
+    print(list(reader.find({"id": {"in": [2, 4]}}, select=["name"], reverse=True, limit=1)))
+```
+
+```text
+4 ['id', 'name', 'country', 'score']
+{'id': 1, 'name': 'Ann Smith'}
+{'id': 3, 'name': 'Cas Smith'}
+2
+{'id': 2, 'name': 'Bob Ndlovu', 'country': 'NA', 'score': 7.0}
+[{'name': 'Dee Botha'}]
+```
+
+- `reader.rows()` and `for row in reader` give every row; `find` takes `select`, `offset`, `limit` and `reverse`.
+- For data tools: `reader.to_pandas(filter)`, `reader.to_arrow(filter)` and `reader.to_columns(filter)`.
+- A file with several tables: `reader.tables`, and `reader.table("name")`.
+- More: [Quick Start: Python](Quick-Start-Python).
+
 ## Good to know
 
 - **Readers are not thread-safe.** Open one per thread or worker; opening is cheap (it reads the catalog).

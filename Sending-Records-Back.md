@@ -201,3 +201,40 @@ repository applies all of these rules (from 1.6.0, by calling `fileSubmission()`
 records or 250,000, and with 1,000 people about as with 100.
 
 Writing these files in a browser, including offline, is covered in [Viewer and Browser](Viewer-and-Browser).
+
+## In Python
+
+The Python package makes and applies change files as the JavaScript library does.
+
+```python
+import jazmin
+
+columns = [{"name": "claim", "type": "string"}, {"name": "status", "type": "string"}]
+jazmin.write("claims.jzm", columns, [("C-1", "open"), ("C-2", "open")],
+             package={"edit": {"key": ["claim"], "columns": ["status"], "add": True, "delete": True}})
+
+# The sender: a change file made from their copy of the document.
+with jazmin.open("claims.jzm") as document:
+    change = jazmin.write_changes(document, {
+        "update": [{"claim": "C-1", "status": "paid"}],
+        "add": [{"claim": "C-9", "status": "new"}],
+        "delete": [{"claim": "C-2"}],
+    })
+print(type(change).__name__)
+
+# The owner: applies it to the document, after every change is checked again.
+done = jazmin.apply_changes("claims.jzm", change)
+print(done["updated"], done["added"], done["deleted"], done["conflicts"], done["refused"])
+with jazmin.open("claims.jzm") as document:
+    print(sorted((row["claim"], row["status"]) for row in document))
+```
+
+```text
+bytes
+1 1 1 [] []
+[('C-1', 'paid'), ('C-9', 'new')]
+```
+
+- `apply_changes` holds what it cannot apply: `conflicts` (the row changed, is there already, or is gone) and `refused` (not allowed by the settings or the sender's grant).
+- A file with a key or a password: `key=` or `password=` in both calls; the change file is sealed with it.
+- More: [Quick Start: Python](Quick-Start-Python).

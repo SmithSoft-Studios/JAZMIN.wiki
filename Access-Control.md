@@ -219,6 +219,48 @@ var options = new JazminWriteOptions { Key = owner, Access = new() { PartitionBy
   partitions are spread out.
 - **No format change:** both libraries read either's regrouped files.
 
+## In Python
+
+The Python package writes and changes shared files too. `access=` holds the partition column, the column groups and the grants.
+
+```python
+import jazmin
+
+owner = jazmin.generate_key()                        # "jzk1-...": keep it
+thandi, sipho = jazmin.generate_access_key(owner), jazmin.generate_access_key(owner)   # "jza1-...": hand these out
+
+columns = [{"name": "id", "type": "int"}, {"name": "branch", "type": "string"},
+           {"name": "salary", "type": "decimal"}]
+rows = [(1, "CPT", "52000.00"), (2, "CPT", "48000.00"), (3, "JHB", "61000.00")]
+jazmin.write("staff.jzm", columns, rows, key=owner, access={
+    "partition_by": "branch",
+    "column_groups": {"pay": ["salary"]},
+    "grants": [{"key": thandi, "rows": ["CPT"], "label": "Thandi"},
+               {"key": sipho, "columns": ["*"], "label": "Sipho"}],
+})
+
+for name, key in (("owner", owner), ("Thandi", thandi), ("Sipho", sipho)):
+    with jazmin.open("staff.jzm", key=key) as reader:
+        print(name, reader.row_count, "rows,", [c["name"] for c in reader.columns])
+
+jazmin.grant_access("staff.jzm", owner, sipho, columns=["*", "pay"])   # more for one key; the rest of its grant stays
+jazmin.revoke_access("staff.jzm", owner, thandi)
+with jazmin.open("staff.jzm", key=sipho) as reader:
+    print("Sipho now:", [c["name"] for c in reader.columns])
+```
+
+```text
+owner 3 rows, ['id', 'branch', 'salary']
+Thandi 2 rows, ['id', 'branch', 'salary']
+Sipho 3 rows, ['id', 'branch']
+Sipho now: ['id', 'branch', 'salary']
+```
+
+- In a grant, `rows` is `"*"` (or left out) or a list of partitions; `columns` is `"*"` (or left out) or a list of column groups, where `"*"` in the list means the columns in no group.
+- `grant_access` and `revoke_access` are new in 0.6.0. `jazmin.update(file, key=owner, grants=[...], revoke=[...])` replaces whole grants.
+- A new owner key and new access keys for everyone: `jazmin.rotate_owner_key(file, owner)`.
+- More: [Quick Start: Python](Quick-Start-Python).
+
 ## Good to know
 
 - **Keep each partition's rows together,** for example with `sortedBy` on the partition column, or with `regroup`

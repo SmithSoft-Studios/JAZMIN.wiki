@@ -1,6 +1,6 @@
 # Quick Start: Python
 
-Read and write JAZMIN files from Python in about ten minutes. (Package version 0.5.0, December 2026.)
+Read and write JAZMIN files from Python in about ten minutes. (Package version 0.6.0, December 2026.)
 
 **The package reads, writes and changes files.** Since version 0.4.0 that includes files shared with access keys: `update`
 and `append` grant keys access, and `update` revokes it. The
@@ -372,6 +372,194 @@ with jazmin.open("members.jzm", key=thandi) as reader:
 - **On a large file,** `progress=` takes a function that is told how far the update is. Ctrl+C stops it, and the file is
   then as it was.
 
+## 11. CSV in and out (new in 0.6.0)
+
+```python
+import jazmin
+
+jazmin.from_csv("id,name,score,member\n1,Thandi,71.5,true\n2,,64,FALSE\n", "people.jzm")
+
+with jazmin.open("people.jzm") as reader:
+    print([(c["name"], c["type"]) for c in reader.columns])
+    print(reader.to_csv(select=["name", "id"]))
+    print(reader.to_csv("people.csv"), "rows written to people.csv")
+    columns = reader.columns
+
+print(jazmin.import_csv_file("people.csv", "again.jzm", columns=columns), "rows read back")
+```
+
+```text
+[('id', 'int'), ('name', 'string'), ('score', 'float'), ('member', 'bool')]
+name,id
+Thandi,1
+,2
+
+2 rows written to people.csv
+2 rows read back
+```
+
+- `to_csv()` gives text, or writes a file when given a path; it takes `filter`, `select`, `offset`, `limit`,
+  `delimiter` and `newline`. The text is the same as the JavaScript library's
+  ([Converting JSON, CSV, XML](Converting-JSON-CSV-XML)).
+- `from_csv` takes text, `import_csv_file` a file, a block at a time. Without `columns` the types are worked out
+  from the data.
+
+## 12. Give a key more or less, and new keys (new in 0.6.0)
+
+The owner key does all of these. `grant_access` keeps what the key has and is not given.
+
+```python
+import jazmin
+
+owner = jazmin.generate_key()
+thandi = jazmin.generate_access_key(owner)
+columns = [{"name": "id", "type": "int"}, {"name": "ward", "type": "string"}]
+jazmin.write("wards.jzm", columns, [(1, "W1"), (2, "W2"), (3, "W3")], key=owner,
+             access={"partition_by": "ward", "grants": [{"key": thandi, "rows": ["W1"], "label": "Thandi"}]})
+
+jazmin.grant_access("wards.jzm", owner, thandi, rows=["W1", "W2"])     # her label and columns stay
+with jazmin.open("wards.jzm", key=thandi) as reader:
+    print(reader.row_count, "rows after grant_access")
+
+jazmin.revoke_access("wards.jzm", owner, thandi)
+try:
+    jazmin.open("wards.jzm", key=thandi)
+except jazmin.JazminKeyError as refused:
+    print("after revoke_access:", refused)
+
+# New keys: for a file with one key, and for a shared file (its owner key and every access key).
+key, new_key = jazmin.generate_key(), jazmin.generate_key()
+jazmin.write("mine.jzm", columns, [(1, "W1")], key=key)
+jazmin.rotate_key("mine.jzm", key=key, new_key=new_key)
+print(len(jazmin.open("mine.jzm", key=new_key)), "row under the new key")
+
+lerato = jazmin.generate_access_key(owner)
+jazmin.grant_access("wards.jzm", owner, lerato, rows=["W3"], label="Lerato")
+rotated = jazmin.rotate_owner_key("wards.jzm", owner)
+for entry in rotated["access_keys"]:
+    with jazmin.open("wards.jzm", key=entry["key"]) as reader:
+        print(entry["label"], "has a new key and reads", reader.row_count, "row")
+```
+
+```text
+2 rows after grant_access
+after revoke_access: This key has not been granted access to this file
+1 row under the new key
+Lerato has a new key and reads 1 row
+```
+
+- `rotate_key` writes a file again under another key or password. Copies made before still open with the old one.
+- `rotate_owner_key` gives a shared file a new owner key and a new access key for each old one
+  (`rotated["owner_key"]`, and for each key `previous`, `key`, `label`): hand the new keys out again.
+  More: [Access Control](Access-Control).
+
+## 13. A key service for online keys (new in 0.6.0)
+
+An online key opens a file only with an unlock token, which the owner's key service gives out
+([Time-Limited Access](Time-Limited-Access)). Python now does the service's side too.
+
+```python
+import jazmin
+
+owner = jazmin.generate_key()
+sipho = jazmin.generate_access_key(owner)
+jazmin.write("online.jzm", [{"name": "id", "type": "int"}], [{"id": 1}, {"id": 2}], key=owner,
+             access={"grants": [{"key": sipho, "label": "Sipho", "unlock_token": jazmin.generate_unlock_token()}]})
+
+# The reader's side: the key alone is refused, and the error says what to ask for.
+try:
+    jazmin.open("online.jzm", key=sipho)
+except jazmin.JazminUnlockRequiredError as needed:
+    file_id, key_id = needed.file_id, needed.key_id
+    print(needed)
+
+# The key service's side: it holds the owner key, and looks nothing up without one.
+said = jazmin.inspect("online.jzm")
+print(said["file_id"] == file_id, said["access_controlled"])
+print([entry["label"] for entry in jazmin.list_unlock_tokens("online.jzm", owner)])
+token = jazmin.issue_unlock_token("online.jzm", owner, key_id)
+
+with jazmin.open("online.jzm", key=sipho, unlock_token=token) as reader:
+    print(reader.row_count, "rows with the token")
+```
+
+```text
+This key needs an unlock token from the file owner's key service
+True True
+['Sipho']
+2 rows with the token
+```
+
+- For locks that need an unlock token: `jazmin.list_file_unlock_tokens` and `jazmin.issue_file_unlock_token`.
+- `jazmin.access_key_id(key)` gives a key's id, and `jazmin.access_key_of(file, owner, id)` what the file holds
+  for it.
+- The owner key stays with the service. Send readers tokens, never that key.
+
+## 14. A masked column as one column (new in 0.6.0)
+
+A masked column ([Masked Columns](Masked-Columns)) is stored as up to three columns. `masked="merge"` gives it as
+one, as the viewer shows it.
+
+```python
+import jazmin
+
+owner = jazmin.generate_key()
+thandi = jazmin.generate_access_key(owner)
+columns = [{"name": "id", "type": "int"}, {"name": "name", "type": "string"},
+           {"name": "card", "type": "string", "mask": {"lock": "pay", "show": {"last": 4}}}]
+rows = [(1, "Thandi", "4111-1111-1111-4821"), (2, "Pieter", "5500-0000-0000-0004")]
+jazmin.write("cards.jzm", columns, rows, key=owner,
+             access={"grants": [{"key": thandi}]}, locks=[{"id": "pay", "password": "a long passphrase"}])
+
+with jazmin.open("cards.jzm", key=thandi) as reader:
+    print(reader.rows().columns)                          # as stored
+    print(list(reader.find(masked="merge")))              # one column, as viewers show it
+    reader.unlock("pay", password="a long passphrase")
+    print(reader.to_csv())                                # merged unless masked="raw"
+    print(reader.to_csv(reveal_masked=False))
+```
+
+```text
+['id', 'name', 'card_shown']
+[{'id': 1, 'name': 'Thandi', 'card': '••••4821'}, {'id': 2, 'name': 'Pieter', 'card': '••••0004'}]
+id,name,card
+1,Thandi,4111-1111-1111-4821
+2,Pieter,5500-0000-0000-0004
+
+id,name,card
+1,Thandi,••••4821
+2,Pieter,••••0004
+```
+
+- `to_csv` merges unless you ask for `masked="raw"`. `reveal_masked=False` writes what the values show even when
+  the lock is open; a list of names reveals only those columns.
+- `to_pandas`, `to_arrow` and `to_columns` give the columns as stored.
+
+## 15. Compact a file, and see progress (new in 0.6.0)
+
+```python
+import jazmin
+
+columns = [{"name": "id", "type": "int"}, {"name": "name", "type": "string"}]
+said = []
+jazmin.write("grown.jzm", columns, ({"id": i, "name": f"person {i}"} for i in range(20_000)),
+             chunk_rows=5_000, progress=said.append)
+print(", ".join(f"{at['stage']} {at['done']}" for at in said))
+
+for step in range(3):
+    jazmin.append("grown.jzm", insert=[{"id": 20_000 + step, "name": "new"}], delete={"id": {"lt": (step + 1) * 1_000}})
+done = jazmin.compact("grown.jzm")
+print(done["row_count"], "rows;", done["bytes_after"] < done["bytes_before"])
+```
+
+```text
+write 5000, write 10000, write 15000, write 20000
+17003 rows; True
+```
+
+Appends add to the end of a file; `compact` writes it again whole, without the rows that were deleted
+([Updating, Appending and Compacting](Updating-Appending-and-Compacting)).
+
 ## Also in the package
 
 - **Export shapes** ([Export Shapes](Export-Shapes)): `reader.to_json(shape)` and `reader.to_xml(shape)`.
@@ -381,10 +569,10 @@ with jazmin.open("members.jzm", key=thandi) as reader:
 
 ## What it does not do yet
 
-Not yet in 0.5.0; the JavaScript and .NET libraries do these:
+Not yet in 0.6.0; the JavaScript and .NET libraries do these:
 
-- `compact`. An `update` writes the file again whole, which also drops deleted rows.
-- Reading and writing CSV, and transactions.
+- Transactions, and serving a document's pages.
+- A masked column as one column in `to_pandas`, `to_arrow` and `to_columns`.
 
 ## Errors
 
@@ -393,7 +581,7 @@ Not yet in 0.5.0; the JavaScript and .NET libraries do these:
 | `jazmin.JazminFormatError` | The file is not a JAZMIN file, or is damaged |
 | `jazmin.JazminKeyError` | No key, the wrong key or password, or a row this access key cannot see |
 | `jazmin.JazminAccessExpiredError` | The access key has expired (a `JazminKeyError`) |
-| `jazmin.JazminUnlockRequiredError` | The access key is an online key, and no unlock token was given (a `JazminKeyError`) |
+| `jazmin.JazminUnlockRequiredError` | The access key is an online key, and no unlock token was given (a `JazminKeyError`). From `jazmin.open` it has `file_id` and `key_id` |
 | `jazmin.JazminFileLockedError` | The embedded file is behind a lock that has not been opened (a `JazminKeyError`) |
 | `jazmin.JazminValidationError` | The request is wrong: an unknown column or table, a bad filter, a value that does not fit its column |
 | `jazmin.JazminUnsupportedError` | A part of a file this version does not read yet |
@@ -407,10 +595,10 @@ All are `jazmin.JazminError`.
   the same core. The JavaScript and .NET libraries stay as they are.
 - The cryptography is not our own: it comes from [aws-lc-rs](https://github.com/aws/aws-lc-rs).
 - The format has a [conformance suite](https://github.com/SmithSoft-Studios/JAZMIN/tree/main/spec/conformance):
-  cases that every implementation runs against the same files. Version 0.5.0 passes all 729 of its cases, through
+  cases that every implementation runs against the same files. Version 0.6.0 passes all 806 of its cases, through
   its Python API, on every build.
 
 More: the [package's page on PyPI](https://pypi.org/project/jazmin/) and section 27 of the
 [User Guide](https://github.com/SmithSoft-Studios/JAZMIN/blob/main/docs/USER-GUIDE.md#27-python-guide).
 
-The outputs on this page are what version 0.5.0 from PyPI prints.
+The outputs on this page are what version 0.6.0 from PyPI prints (sections 1 to 10 were run with the version that added them).

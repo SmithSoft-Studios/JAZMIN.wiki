@@ -140,3 +140,41 @@ If that describes your data, write it with `codec: 'none'`.
 One key opens everything. To give different people different rows or columns of the same file, use an owner key and
 access keys: see [Access Control](Access-Control). To change a shared file's owner key, use `rotateOwnerKey`, which
 also issues every person a new access key.
+
+## In Python
+
+The same keys and passwords open a file in every library.
+
+```python
+import jazmin
+
+columns = [{"name": "id", "type": "int"}, {"name": "note", "type": "string"}]
+rows = [(1, "first"), (2, "second")]
+
+key = jazmin.generate_key()                                   # a random 256-bit key, as "jzk1-..." text
+jazmin.write("by-key.jzm", columns, rows, key=key)
+jazmin.write("by-password.jzm", columns, rows, password="correct horse battery staple")
+
+print(len(jazmin.open("by-key.jzm", key=key)), len(jazmin.open("by-password.jzm", password="correct horse battery staple")))
+try:
+    jazmin.open("by-key.jzm", key=jazmin.generate_key())
+except jazmin.JazminKeyError as refused:
+    print(type(refused).__name__)
+
+print(jazmin.inspect("by-password.jzm")["encrypted"])         # what a file says with no key
+
+new_key = jazmin.generate_key()
+jazmin.rotate_key("by-key.jzm", key=key, new_key=new_key)     # or new_password=
+print(len(jazmin.open("by-key.jzm", key=new_key)))
+```
+
+```text
+2 2
+JazminKeyError
+True
+2
+```
+
+- `rotate_key` is new in 0.6.0. Copies made before still open with the old key.
+- Keep keys out of source code, as on the rest of this page.
+- More: [Quick Start: Python](Quick-Start-Python).

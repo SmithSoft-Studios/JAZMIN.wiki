@@ -294,6 +294,45 @@ show();
 Update, compact and append keep the masks, make the shown values of new rows, and put new rows in the masked or the
 unmasked column by `rows`. Each library reads and changes the other's masked files.
 
+## In Python
+
+In Python a mask is given on the column, and the lock in `locks=`. Since 0.6.0 a masked column can be read as one column, as the viewer shows it.
+
+```python
+import jazmin
+
+owner = jazmin.generate_key()
+thandi = jazmin.generate_access_key(owner)
+columns = [{"name": "id", "type": "int"}, {"name": "name", "type": "string"},
+           {"name": "card", "type": "string", "mask": {"lock": "pay", "show": {"last": 4}}}]
+rows = [(1, "Thandi", "4111-1111-1111-4821"), (2, "Pieter", "5500-0000-0000-0004")]
+jazmin.write("cards.jzm", columns, rows, key=owner,
+             access={"grants": [{"key": thandi}]}, locks=[{"id": "pay", "password": "a long passphrase"}])
+
+with jazmin.open("cards.jzm", key=thandi) as reader:
+    print(reader.rows().columns)                          # as stored
+    print(list(reader.find(masked="merge")))              # one column, as viewers show it
+    reader.unlock("pay", password="a long passphrase")
+    print(reader.to_csv())                                # merged unless masked="raw"
+    print(reader.to_csv(reveal_masked=False))
+```
+
+```text
+['id', 'name', 'card_shown']
+[{'id': 1, 'name': 'Thandi', 'card': '••••4821'}, {'id': 2, 'name': 'Pieter', 'card': '••••0004'}]
+id,name,card
+1,Thandi,4111-1111-1111-4821
+2,Pieter,5500-0000-0000-0004
+
+id,name,card
+1,Thandi,••••4821
+2,Pieter,••••0004
+```
+
+- `jazmin.update(file, key=owner, masks={"card": {...}})` masks a column later, and `masks={"card": None}` takes the mask away.
+- `to_pandas`, `to_arrow` and `to_columns` give the columns as stored.
+- More: [Quick Start: Python](Quick-Start-Python).
+
 ## Good to know
 
 - **Older libraries** (1.0 to 1.6) read the file and don't show the masked columns at all; the shown and unmasked

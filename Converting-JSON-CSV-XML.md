@@ -200,3 +200,34 @@ npx jazmin convert transactions.jzm march.csv --filter '{"at":{"gte":"2026-03-01
 ```
 
 See [Command-Line Tool](Command-Line-Tool).
+
+## In Python
+
+Since version 0.6.0 the Python package reads and writes CSV, with the same text as the JavaScript library gives. JSON and XML come through [export shapes](Export-Shapes): `reader.to_json(shape)` and `reader.to_xml(shape)`.
+
+```python
+import jazmin
+
+jazmin.from_csv("id,name,score,member\n1,Thandi,71.5,true\n2,,64,FALSE\n", "people.jzm")
+
+with jazmin.open("people.jzm") as reader:
+    print([(c["name"], c["type"]) for c in reader.columns])
+    print(reader.to_csv(select=["name", "id"]))
+    print(reader.to_csv("people.csv"), "rows written to people.csv")
+    columns = reader.columns
+
+print(jazmin.import_csv_file("people.csv", "again.jzm", columns=columns), "rows read back")
+```
+
+```text
+[('id', 'int'), ('name', 'string'), ('score', 'float'), ('member', 'bool')]
+name,id
+Thandi,1
+,2
+
+2 rows written to people.csv
+2 rows read back
+```
+
+- `select` gives the columns in the order asked, and a name the table does not have is refused. JavaScript does the same since 1.8.9: before that its exports gave the table's order.
+- More: [Quick Start: Python](Quick-Start-Python).

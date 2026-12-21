@@ -515,3 +515,39 @@ var s = r.Storage();   // FileBytes, UsedBytes, UnusedBytes, DeletedRows, Delete
 Regrouping needs a file without `sortedBy`, or one sorted by the partition column first. `reader.advise()` suggests it
 when partitions are spread out. From 1.8.0 a new file can be written that way from the start, with `write()`'s
 `regroup: true` ([Access Control](Access-Control#rows-that-arrive-mixed-regroup-new-in-180)).
+
+## In Python
+
+`jazmin.update`, `jazmin.append` and, since 0.6.0, `jazmin.compact` do what `update`, `append` and `compact` do in JavaScript.
+
+```python
+import jazmin
+
+columns = [{"name": "id", "type": "int"}, {"name": "name", "type": "string"}, {"name": "active", "type": "bool"}]
+jazmin.write("people.jzm", columns, [(i, f"person {i}", True) for i in range(1, 101)])
+
+# update: the file is written again in its place.
+print(jazmin.update("people.jzm",
+                    insert=[{"id": 900, "name": "Lerato", "active": True}],
+                    upsert=[{"id": 20, "name": "Thandi", "active": True}], key_columns=["id"],
+                    delete={"id": {"gt": 90, "lte": 100}},
+                    set={"active": False}, where={"id": {"lt": 10}}))
+
+# append: only the new rows are written, after the file's last version.
+done = jazmin.append("people.jzm", insert=[{"id": 901, "name": "Sipho", "active": True}], delete={"id": 1})
+print(done["row_count"], done["inserted"], done["deleted"], done["append_count"])
+
+# compact: the file written again whole, without the deleted rows.
+done = jazmin.compact("people.jzm")
+print(done["row_count"], done["bytes_after"] < done["bytes_before"])
+```
+
+```text
+{'row_count': 91, 'inserted': 1, 'updated': 10, 'deleted': 10}
+91 1 1 1
+91 True
+```
+
+- One writer at a time: while another program is writing the file, `update`, `append`, `compact` and `apply_changes` are refused with `OSError` ("Another writer is changing ..."). Try again after it. (Versions 0.3.0 to 0.5.0 took no lock in `update`, and could lose rows another program appended meanwhile.)
+- `update` also changes tables, links, sort orders, indexes, embedded files, settings, locks and masks: [Quick Start: Python](Quick-Start-Python), section 10.
+- More: [Quick Start: Python](Quick-Start-Python).

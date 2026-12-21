@@ -618,3 +618,39 @@ new JazminGrant(ipc) { Rows = ["W1", "W2"], Edit = new JazminEditLimit { Columns
   `edit`: their `applyChanges` refuses ("doesn't take changes") and their viewers offer no editing. 1.7.x refuses to
   change the file; a rewrite by 1.0 to 1.6.2 leaves a document that takes no changes, or keys that may send nothing
   until granted again (`editLost`). Files without limits are written exactly as before.
+
+## In Python
+
+The Python package stores and reads embedded files. It does not serve a document's pages yet.
+
+```python
+import jazmin
+
+columns = [{"name": "id", "type": "int"}, {"name": "title", "type": "string"}]
+with jazmin.Writer("report.jzm", columns, package={"entry": "index.html", "title": "Report"}) as writer:
+    writer.write_row((1, "Summary"))
+    writer.add_file("index.html", "<h1>Report</h1>")              # text is stored as UTF-8
+    writer.add_file("data/notes.txt", b"Checked in December")     # or bytes, or file="path" to read from disk
+
+with jazmin.open("report.jzm") as reader:
+    for entry in reader.files:
+        print(entry["path"], entry["type"], entry["size"])
+    print(reader.read_file("index.html").decode())
+    print(reader.read_file_range("data/notes.txt", 0, 7))
+    print(reader.package["entry"])
+
+jazmin.update("report.jzm", add_files=[{"path": "data/more.txt", "content": "Added later"}], remove_files=["data/notes.txt"])
+print([entry["path"] for entry in jazmin.open("report.jzm").files])
+```
+
+```text
+data/notes.txt text/plain 19
+index.html text/html 15
+<h1>Report</h1>
+b'Checked'
+index.html
+['data/more.txt', 'index.html']
+```
+
+- A file can be behind a lock: `writer.add_file(path, file="contract.pdf", lock="contracts")`, then `reader.unlock("contracts", password=...)`.
+- More: [Quick Start: Python](Quick-Start-Python).

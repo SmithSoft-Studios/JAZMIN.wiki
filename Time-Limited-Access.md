@@ -221,3 +221,46 @@ access to a shared signed file, and read-only copies couldn't be updated.
 - **The owner key never expires.**
 - **The reader's `now` option is deprecated** and will be removed in 2.0: setting it back lets an expired key open a
   file. Don't use it in applications.
+
+## In Python
+
+Since 0.6.0 the Python package does both sides: it reads with keys that expire and online keys, and it can be the key service that gives out unlock tokens.
+
+```python
+from datetime import datetime, timezone
+import jazmin
+
+owner = jazmin.generate_key()
+auditor, clerk = jazmin.generate_access_key(owner), jazmin.generate_access_key(owner)
+token = jazmin.generate_unlock_token()               # "jzu1-...": the key service keeps it
+jazmin.write("statement.jzm", [{"name": "id", "type": "int"}], [{"id": 1}, {"id": 2}], key=owner, access={"grants": [
+    {"key": auditor, "label": "Auditor", "expires": datetime(2030, 1, 1, tzinfo=timezone.utc)},
+    {"key": clerk, "label": "Clerk", "unlock_token": token},
+]})
+
+# A key that expires: read at a time after its expiry, it is refused.
+print(len(jazmin.open("statement.jzm", key=auditor, access_state=False)))
+try:
+    jazmin.open("statement.jzm", key=auditor, now=datetime(2030, 6, 1, tzinfo=timezone.utc), access_state=False)
+except jazmin.JazminAccessExpiredError as refused:
+    print(type(refused).__name__)
+
+# An online key: refused alone; the error names the file and the key for the key service.
+try:
+    jazmin.open("statement.jzm", key=clerk)
+except jazmin.JazminUnlockRequiredError as needed:
+    issued = jazmin.issue_unlock_token("statement.jzm", owner, needed.key_id)    # the service's side, with the owner key
+    print(issued == token)
+print(len(jazmin.open("statement.jzm", key=clerk, unlock_token=issued)))
+```
+
+```text
+2
+JazminAccessExpiredError
+True
+2
+```
+
+- `access_state=False` leaves out the record of when a key last opened the file; leave it on in real use, so a clock set back is caught.
+- The service's other calls: `jazmin.inspect(file)`, `list_unlock_tokens`, `access_key_of`, and for locks `list_file_unlock_tokens` and `issue_file_unlock_token`.
+- More: [Quick Start: Python](Quick-Start-Python).

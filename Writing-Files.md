@@ -275,6 +275,46 @@ Id: int, Region: string?, Amount: decimal
 Region Sorted
 ```
 
+## In Python
+
+`jazmin.write` writes a file in one call, and `jazmin.Writer` a row at a time. Columns are declared; a pandas or Arrow table brings its own (`jazmin.write("people.jzm", rows=frame)`).
+
+```python
+from datetime import datetime, timezone
+from decimal import Decimal
+import jazmin
+
+columns = [
+    {"name": "id", "type": "int"},
+    {"name": "name", "type": "string", "nullable": True},
+    {"name": "paid", "type": "decimal", "description": "What was paid"},
+    {"name": "at", "type": "datetime", "nullable": True},
+]
+
+# One call: rows are dicts by column name, or tuples in the columns' order.
+rows = [{"id": 1, "name": "Thandi", "paid": Decimal("120.50"), "at": datetime(2026, 12, 1, tzinfo=timezone.utc)},
+        (2, None, Decimal("80.00"), None)]
+print(jazmin.write("payments.jzm", columns, rows, metadata={"title": "Payments"}), "rows")
+
+# The streaming writer: a row at a time, from any source.
+with jazmin.Writer("many.jzm", columns) as writer:
+    writer.write_rows((i, f"payer {i}", Decimal(i) / 4, None) for i in range(100_000))
+    print(writer.row_count, "rows")
+
+with jazmin.open("payments.jzm") as reader:
+    print(reader.metadata["title"], list(reader)[0])
+```
+
+```text
+2 rows
+100000 rows
+Payments {'id': 1, 'name': 'Thandi', 'paid': Decimal('120.50'), 'at': datetime.datetime(2026, 12, 1, 0, 0, tzinfo=datetime.timezone.utc)}
+```
+
+- Options are keyword arguments: `indexes=[("id", "sorted")]`, `sorted_by=`, `codec=`, `chunk_rows=`, `compact_indexes=`, `metadata=`, `key=` or `password=`, `access=`, and since 0.6.0 `progress=`.
+- A new file is flushed to storage before it is reported written (since 0.6.0).
+- More: [Quick Start: Python](Quick-Start-Python).
+
 ## Good to know
 
 - **Write once, sorted.** If you know how the file will be queried, sort the rows by that column and say so with

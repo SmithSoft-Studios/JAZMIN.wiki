@@ -115,7 +115,7 @@ apps can capture records offline and [send them back](Sending-Records-Back) late
 
 ### Which version should I use?
 
-The latest, 1.8.0; 1.7.3 for those staying on 1.7 until 31 January 2027. Every 1.x release writes the same file format, and an older release reads a newer
+The latest, 1.8.9; 1.7.11 for those staying on 1.7 until 31 January 2027. Every 1.x release writes the same file format, and an older release reads a newer
 release's files unless they use a feature it doesn't know (compact indexes, for example).
 [Versions and Compatibility](Versions-and-Compatibility) lists which.
 
