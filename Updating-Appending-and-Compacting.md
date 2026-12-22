@@ -551,3 +551,58 @@ print(done["row_count"], done["bytes_after"] < done["bytes_before"])
 - One writer at a time: while another program is writing the file, `update`, `append`, `compact` and `apply_changes` are refused with `OSError` ("Another writer is changing ..."). Try again after it. (Versions 0.3.0 to 0.5.0 took no lock in `update`, and could lose rows another program appended meanwhile.)
 - `update` also changes tables, links, sort orders, indexes, embedded files, settings, locks and masks: [Quick Start: Python](Quick-Start-Python), section 10.
 - More: [Quick Start: Python](Quick-Start-Python).
+## In Java
+
+`Jazmin.update` and `Jazmin.append` do what `update` and `append` do in JavaScript. The example changes a copy of `people.jzm`, the test file of [Quick Start: Java](Quick-Start-Java).
+
+```java
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.Map;
+import za.co.smithsoft.jazmin.*;
+
+public class Updating {
+    public static void main(String[] args) throws Exception {
+        Path path = Path.of("working.jzm");
+        Files.copy(Path.of("people.jzm"), path, StandardCopyOption.REPLACE_EXISTING);
+
+        // update: the file is written again in its place.
+        TableChange change = new TableChange()
+                .delete(Filter.json("""
+                        {"id": {"gte": 400}}"""))
+                .set(Map.of("active", false)).where(Filter.json("""
+                        {"id": {"lt": 10}}"""))
+                .index("name", "trigram");
+        try (JazminWriter writer = Jazmin.update(path, new UpdateOptions().table("", change))) {
+            Written.TableWritten done = writer.finish().table("");
+            System.out.println(done.rowCount() + " rows: " + done.updated() + " updated, " + done.deleted() + " deleted");
+        }
+
+        // append: only the new rows are written, after the file's last version.
+        try (JazminReader from = Jazmin.open(Path.of("people.jzm"));
+                RowStream fresh = from.query(new Query().filter("""
+                        {"id": {"gte": 490}}"""));
+                RowStream again = from.query(new Query().filter("""
+                        {"id": {"lt": 3}}"""));
+                JazminWriter writer = Jazmin.append(path, new AppendOptions().keyColumns("id")
+                        .delete(Filter.json("""
+                                {"id": 399}""")))) {
+            Written.TableWritten done = writer.rows(fresh).upsert(again.readAllBytes()).finish().table("");
+            System.out.println(done.rowCount() + " rows: " + done.inserted() + " inserted, " + done.updated()
+                    + " updated, " + done.deleted() + " deleted");
+        }
+    }
+}
+```
+
+```text
+400 rows: 10 updated, 100 deleted
+409 rows: 10 inserted, 3 updated, 1 deleted
+```
+
+- One writer at a time: while an append or an update is open the file's lock is held, and another writer of the same file is refused.
+- `UpdateOptions` also changes tables, links, sort orders, indexes, embedded files, settings, locks, masks and grants.
+- The Java library has no `compact` yet; an update writes the file again whole.
+- More: [Quick Start: Java](Quick-Start-Java).
+

@@ -238,3 +238,62 @@ bytes
 - `apply_changes` holds what it cannot apply: `conflicts` (the row changed, is there already, or is gone) and `refused` (not allowed by the settings or the sender's grant).
 - A file with a key or a password: `key=` or `password=` in both calls; the change file is sealed with it.
 - More: [Quick Start: Python](Quick-Start-Python).
+## In Java
+
+The Java library makes and applies change files as the JavaScript library does. It takes its rows from `people.jzm`, the test file of [Quick Start: Java](Quick-Start-Java).
+
+```java
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+import za.co.smithsoft.jazmin.*;
+
+public class Back {
+    public static void main(String[] args) throws Exception {
+        Path path = Path.of("claims.jzm");
+        Files.deleteIfExists(path);
+        try (JazminReader from = Jazmin.open(Path.of("people.jzm"));
+                RowStream rows = from.query(new Query().select("id", "name").limit(3))) {
+            List<ColumnSpec> columns = List.of(ColumnSpec.of("id", "int").nullable(false), ColumnSpec.of("name", "string"));
+            // The document's settings say what may be sent back: changes to name, new rows and deletes, by id.
+            CreateOptions options = new CreateOptions().columns(columns).packageSettings(Map.of("edit",
+                    Map.of("key", List.of("id"), "columns", List.of("name"), "add", true, "delete", true)));
+            try (JazminWriter writer = Jazmin.create(path, options)) {
+                writer.rows(rows).finish();
+            }
+        }
+
+        // The sender: a change file made from their copy of the document.
+        byte[] change;
+        try (JazminReader document = Jazmin.open(path)) {
+            change = document.writeChanges(new Changes()
+                    .update(Map.of("id", 1, "name", "Renamed"))
+                    .add(Map.of("id", 900, "name", "New"))
+                    .delete(Map.of("id", 2)));
+        }
+        System.out.println(change.length > 0);
+
+        // The owner: applies it to the document, after every change is checked again.
+        Applied tried = Jazmin.applyChanges(path, change, new ApplyOptions().dryRun(true));
+        Applied done = Jazmin.applyChanges(path, change, new ApplyOptions());
+        System.out.println(tried.updated() + " " + done.updated() + " " + done.added() + " " + done.deleted()
+                + " " + done.conflicts() + " " + done.refused());
+        try (JazminReader document = Jazmin.open(path)) {
+            System.out.println(document.export("""
+                    {"$rows": {"id": "id", "name": "name"}}"""));
+        }
+    }
+}
+```
+
+```text
+true
+1 1 1 1 [] []
+[{"id":0,"name":null},{"id":900,"name":"New"},{"id":1,"name":"Renamed"}]
+```
+
+- `applyChanges` holds what it cannot apply: `conflicts()` (the row changed, is there already, or is gone) and `refused()` (not allowed by the settings or the sender's grant). `dryRun(true)` says what would be done and changes nothing.
+- A file with a key or a password: `key` or `password` in `ApplyOptions`. In a shared file a grant can limit what its key may send (`Grant.editColumns`, `editAdd`, `editDelete`).
+- More: [Quick Start: Java](Quick-Start-Java).
+

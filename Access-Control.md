@@ -261,6 +261,82 @@ Sipho now: ['id', 'branch', 'salary']
 - A new owner key and new access keys for everyone: `jazmin.rotate_owner_key(file, owner)`.
 - More: [Quick Start: Python](Quick-Start-Python).
 
+## In Java
+
+The Java library writes and changes shared files too. `CreateOptions` holds the partition column, the column groups and the grants. It takes its rows from `people.jzm`, the test file of [Quick Start: Java](Quick-Start-Java).
+
+```java
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+import za.co.smithsoft.jazmin.*;
+
+public class Sharing {
+    static void show(Path path, String name, String key) throws Exception {
+        try (JazminReader reader = Jazmin.open(path, OpenOptions.key(key))) {
+            System.out.println(name + " " + reader.count() + " rows, "
+                    + reader.describe().tables().get(0).columns().stream().map(Column::name).toList());
+        }
+    }
+
+    public static void main(String[] args) throws Exception {
+        Path path = Path.of("staff.jzm");
+        Files.deleteIfExists(path);
+        String owner = Jazmin.newKey();                 // "jzk1-...": keep it
+        String thandi = Jazmin.newAccessKey(owner);     // "jza1-...": hand these out
+        String sipho = Jazmin.newAccessKey(owner);
+
+        try (JazminReader from = Jazmin.open(Path.of("people.jzm"));
+                RowStream rows = from.query(new Query().select("id", "country", "balance").limit(60))) {
+            List<ColumnSpec> columns = List.of(ColumnSpec.of("id", "int").nullable(false),
+                    ColumnSpec.of("country", "string"), ColumnSpec.of("balance", "decimal"));
+            CreateOptions options = new CreateOptions().columns(columns).key(owner)
+                    .partitionBy("country").regroup(true)
+                    .columnGroup("pay", "balance")
+                    .grant(Grant.key(thandi).rows("ZA").allColumns().label("Thandi"))
+                    .grant(Grant.key(sipho).allRows().columns("*").label("Sipho"));
+            try (JazminWriter writer = Jazmin.create(path, options)) {
+                writer.rows(rows).finish();
+            }
+        }
+        show(path, "owner", owner);
+        show(path, "Thandi", thandi);
+        show(path, "Sipho", sipho);
+
+        // More for one key and none for another: the file is written again.
+        UpdateOptions change = new UpdateOptions().key(owner)
+                .grant(Grant.key(sipho).allRows().columns("*", "pay").label("Sipho"))
+                .revoke(thandi);
+        try (JazminWriter writer = Jazmin.update(path, change)) {
+            writer.finish();
+        }
+        show(path, "Sipho now", sipho);
+
+        // Who the file is shared with: by key id, never by key.
+        try (JazminReader reader = Jazmin.open(path, OpenOptions.key(owner))) {
+            for (AccessGrant grant : reader.access().grants()) {
+                System.out.println(grant.label() + ": rows " + (grant.rows() == null ? "all" : grant.rows())
+                        + ", columns " + (grant.columns() == null ? "all" : grant.columns()));
+            }
+        }
+    }
+}
+```
+
+```text
+owner 60 rows, [id, country, balance]
+Thandi 9 rows, [id, country, balance]
+Sipho 60 rows, [id, country]
+Sipho now 60 rows, [id, country, balance]
+Sipho: rows all, columns [*, pay]
+```
+
+- **A grant must say what its key opens:** `rows(...)` or `allRows()`, and `columns(...)` or `allColumns()`. One that does not is refused before anything is written, so no key is given the whole file because a call was left out. In `columns`, `"*"` is the columns of no group.
+- `UpdateOptions.grant` replaces a key's whole grant, and `revoke` takes a key away; `AppendOptions.grant` gives a new key access, or an old one more.
+- `reader.access()` gives the owner the list of grants, each by its key's id and never by its key, and tells an access key what it opens. It is `null` for a file that is not shared.
+- More: [Quick Start: Java](Quick-Start-Java).
+
 ## Good to know
 
 - **Keep each partition's rows together,** for example with `sortedBy` on the partition column, or with `regroup`

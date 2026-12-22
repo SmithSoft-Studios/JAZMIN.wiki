@@ -315,6 +315,60 @@ Payments {'id': 1, 'name': 'Thandi', 'paid': Decimal('120.50'), 'at': datetime.d
 - A new file is flushed to storage before it is reported written (since 0.6.0).
 - More: [Quick Start: Python](Quick-Start-Python).
 
+## In Java
+
+`Jazmin.create` gives a writer for a new file. Columns are declared; rows are given as Apache Arrow data, all at once or a piece at a time. It takes its rows from `people.jzm`, the test file of [Quick Start: Java](Quick-Start-Java).
+
+```java
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+import za.co.smithsoft.jazmin.*;
+
+public class Writing {
+    public static void main(String[] args) throws Exception {
+        Path path = Path.of("south.jzm");
+        Files.deleteIfExists(path);
+        List<ColumnSpec> columns = List.of(
+                ColumnSpec.of("id", "int").nullable(false).index("sorted"),
+                ColumnSpec.of("name", "string").index("trigram").description("Full name"),
+                ColumnSpec.of("score", "float"));
+        CreateOptions options = new CreateOptions().columns(columns).metadata(Map.of("title", "South Africa"));
+
+        // The rows: Arrow data. Here they come from another file, a piece at a time.
+        try (JazminReader from = Jazmin.open(Path.of("people.jzm"));
+                RowStream rows = from.query(new Query().filter("""
+                        {"country": "ZA"}""").select("id", "name", "score"));
+                JazminWriter writer = Jazmin.create(path, options)) {
+            Written done = writer.rows(rows).finish();
+            System.out.println(done.tables().get(0).rowCount() + " rows");
+        }
+
+        try (JazminReader reader = Jazmin.open(path)) {
+            FileDescription file = reader.describe();
+            Table table = file.tables().get(0);
+            System.out.println(file.metadata().get("title") + ": " + table.indexes());
+            System.out.println(table.column("name").description());
+            System.out.println(reader.count(Filter.json("""
+                    {"name": {"icontains": "ndlovu"}}""")));
+        }
+    }
+}
+```
+
+```text
+80 rows
+South Africa: [Index[column=id, kind=sorted], Index[column=name, kind=trigram]]
+Full name
+18
+```
+
+- Nothing is written until `finish()`: a writer closed without it is given up, and a file that was there is as it was.
+- To make Arrow data from values of your own, use Apache Arrow's `ArrowStreamWriter`; `writer.rows` takes its bytes or a stream.
+- Options are methods of `CreateOptions`: `key` or `password`, `metadata`, `sortedBy`, `codec`, `chunkRows`, `compactIndexes`, `tables` for several tables, and those for [shared files](Access-Control).
+- More: [Quick Start: Java](Quick-Start-Java).
+
 ## Good to know
 
 - **Write once, sorted.** If you know how the file will be queried, sort the rows by that column and say so with

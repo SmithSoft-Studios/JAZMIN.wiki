@@ -470,6 +470,51 @@ with jazmin.open("people.jzm") as reader:
 - A file with several tables: `reader.tables`, and `reader.table("name")`.
 - More: [Quick Start: Python](Quick-Start-Python).
 
+## In Java
+
+The Java library reads the same files with the same [filter language](Filter-Language): a filter is JSON text. The example reads `people.jzm`, the test file of [Quick Start: Java](Quick-Start-Java).
+
+```java
+import java.nio.file.Path;
+import za.co.smithsoft.jazmin.*;
+
+public class Reading {
+    public static void main(String[] args) throws Exception {
+        try (JazminReader reader = Jazmin.open(Path.of("people.jzm"))) {
+            Table table = reader.describe().tables().get(0);
+            System.out.println(table.rowCount() + " " + table.columns().stream().map(Column::name).toList());
+
+            Filter smiths = Filter.json("""
+                    {"country": "ZA", "name": {"icontains": "smith"}}""");
+            System.out.println(reader.count(smiths));
+
+            // Rows as JSON text: the columns asked for, two rows.
+            System.out.println(reader.export("""
+                    {"$rows": {"id": "id", "name": "name"}, "$limit": 2}""", new ExportOptions().filter(smiths)));
+
+            // Rows as an Arrow stream: a page of five, after the first ten.
+            Query page = new Query().filter(smiths).select("id", "name").offset(10).limit(5);
+            try (RowStream rows = reader.query(page)) {
+                System.out.println(rows.readAllBytes().length + " bytes of Arrow");
+            }
+        }
+    }
+}
+```
+
+```text
+500 [id, name, country, score, balance, joined, active, blob, extra]
+18
+[{"id":5,"name":"Person 5 Smith"},{"id":65,"name":"Person 65 Smith"}]
+576 bytes of Arrow
+```
+
+- `export` gives rows as JSON or XML text in an [export shape](Export-Shapes), with no other library. `query` gives them as an Apache Arrow stream, a piece at a time: an `InputStream` for Apache Arrow's `ArrowStreamReader`.
+- `Query` takes `filter`, `select`, `offset` and `limit`; `getRow(number)` gives one row by its number, from 0.
+- A file with several tables: `reader.describe().tables()`, and the table's name as the first argument of `count`, or `table(...)` on a `Query` and on `ExportOptions`.
+- One reader can be used by several threads.
+- More: [Quick Start: Java](Quick-Start-Java).
+
 ## Good to know
 
 - **Readers are not thread-safe.** Open one per thread or worker; opening is cheap (it reads the catalog).

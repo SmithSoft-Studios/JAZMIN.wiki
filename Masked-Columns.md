@@ -333,6 +333,61 @@ id,name,card
 - `to_pandas`, `to_arrow` and `to_columns` give the columns as stored.
 - More: [Quick Start: Python](Quick-Start-Python).
 
+## In Java
+
+In Java a mask is given on the column (`ColumnSpec.mask`), and its lock in `CreateOptions.lock`. It takes its rows from `people.jzm`, the test file of [Quick Start: Java](Quick-Start-Java).
+
+```java
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import za.co.smithsoft.jazmin.*;
+
+public class Masked {
+    public static void main(String[] args) throws Exception {
+        Path path = Path.of("cards.jzm");
+        Files.deleteIfExists(path);
+        String owner = Jazmin.newKey();
+        String thandi = Jazmin.newAccessKey(owner);
+
+        try (JazminReader from = Jazmin.open(Path.of("people.jzm"));
+                RowStream rows = from.query(new Query().filter("""
+                        {"id": {"in": [1, 2]}}""").select("id", "name"))) {
+            // The name is masked: its last five characters are shown until the lock "pay" is opened.
+            List<ColumnSpec> columns = List.of(ColumnSpec.of("id", "int").nullable(false),
+                    ColumnSpec.of("name", "string").mask(Mask.lock("pay").showLast(5)));
+            CreateOptions options = new CreateOptions().columns(columns).key(owner)
+                    .grant(Grant.key(thandi).allRows().allColumns())
+                    .lock(LockSpec.id("pay").password("a long passphrase"));
+            try (JazminWriter writer = Jazmin.create(path, options)) {
+                writer.rows(rows).finish();
+            }
+        }
+
+        try (JazminReader reader = Jazmin.open(path, OpenOptions.key(thandi))) {
+            MaskedColumn masked = reader.maskedColumns().get(0);
+            System.out.println(masked.column() + ": lock " + masked.lock().id() + ", shown as " + masked.shown());
+            // Until the lock is opened there is the shown column only.
+            System.out.println(reader.export("""
+                    {"$rows": {"id": "id", "name": "name_shown"}}"""));
+            reader.unlock("pay", "a long passphrase", null);
+            System.out.println(reader.export("""
+                    {"$rows": {"id": "id", "name": "name"}}"""));
+        }
+    }
+}
+```
+
+```text
+name: lock pay, shown as name_shown
+[{"id":1,"name":"••••Smith"},{"id":2,"name":"••••dlovu"}]
+[{"id":1,"name":"Person 1 Smith"},{"id":2,"name":"Person 2 Ndlovu"}]
+```
+
+- `TableChange.mask(column, Mask)` in an update masks a column later, and `unmask(column)` takes the mask away.
+- The Java library gives the columns as stored: the shown column until the lock is opened, and the column itself after. It does not give a masked column as one column yet.
+- More: [Quick Start: Java](Quick-Start-Java).
+
 ## Good to know
 
 - **Older libraries** (1.0 to 1.6) read the file and don't show the masked columns at all; the shown and unmasked

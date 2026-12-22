@@ -654,3 +654,65 @@ index.html
 
 - A file can be behind a lock: `writer.add_file(path, file="contract.pdf", lock="contracts")`, then `reader.unlock("contracts", password=...)`.
 - More: [Quick Start: Python](Quick-Start-Python).
+## In Java
+
+The Java library stores and reads embedded files. It does not serve a document's pages. It takes its rows from `people.jzm`, the test file of [Quick Start: Java](Quick-Start-Java).
+
+```java
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+import za.co.smithsoft.jazmin.*;
+
+public class Stored {
+    public static void main(String[] args) throws Exception {
+        Path path = Path.of("report.jzm");
+        Files.deleteIfExists(path);
+        try (JazminReader from = Jazmin.open(Path.of("people.jzm"));
+                RowStream rows = from.query(new Query().select("id", "name").limit(3))) {
+            List<ColumnSpec> columns = List.of(ColumnSpec.of("id", "int").nullable(false), ColumnSpec.of("name", "string"));
+            CreateOptions options = new CreateOptions().columns(columns)
+                    .packageSettings(Map.of("entry", "index.html", "title", "Report"));
+            try (JazminWriter writer = Jazmin.create(path, options)) {
+                writer.rows(rows);
+                writer.file(FileSpec.path("index.html"), "<h1>Report</h1>".getBytes(StandardCharsets.UTF_8));
+                writer.file(FileSpec.path("data/notes.txt"), "Checked in December".getBytes(StandardCharsets.UTF_8));
+                writer.finish();
+            }
+        }
+
+        try (JazminReader reader = Jazmin.open(path)) {
+            for (StoredFile file : reader.files()) {
+                System.out.println(file.path() + " " + file.type() + " " + file.size());
+            }
+            System.out.println(new String(reader.readFile("index.html"), StandardCharsets.UTF_8));
+            System.out.println(new String(reader.readFile("data/notes.txt", 0, 7), StandardCharsets.UTF_8));
+            System.out.println(reader.packageSettings().get("entry"));
+        }
+
+        try (JazminWriter writer = Jazmin.update(path, new UpdateOptions().removeFiles("data/notes.txt"))) {
+            writer.file(FileSpec.path("data/more.txt"), "Added later".getBytes(StandardCharsets.UTF_8));
+            writer.finish();
+        }
+        try (JazminReader reader = Jazmin.open(path)) {
+            System.out.println(reader.files().stream().map(StoredFile::path).toList());
+        }
+    }
+}
+```
+
+```text
+data/notes.txt text/plain 19
+index.html text/html 15
+<h1>Report</h1>
+Checked
+index.html
+[data/more.txt, index.html]
+```
+
+- `writer.file(FileSpec, bytes)` takes the bytes, and `writer.file(FileSpec, path)` reads them from disk.
+- A file can be behind a lock: `FileSpec.path("contract.pdf").lock("contracts")` with `CreateOptions.lock(LockSpec.id("contracts").password(...))`, then `reader.unlock("contracts", password, null)`.
+- More: [Quick Start: Java](Quick-Start-Java).
+

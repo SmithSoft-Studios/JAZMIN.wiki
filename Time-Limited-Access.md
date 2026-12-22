@@ -264,3 +264,67 @@ True
 - `access_state=False` leaves out the record of when a key last opened the file; leave it on in real use, so a clock set back is caught.
 - The service's other calls: `jazmin.inspect(file)`, `list_unlock_tokens`, `access_key_of`, and for locks `list_file_unlock_tokens` and `issue_file_unlock_token`.
 - More: [Quick Start: Python](Quick-Start-Python).
+## In Java
+
+The Java library writes and reads keys that expire and online keys. It takes its rows from `people.jzm`, the test file of [Quick Start: Java](Quick-Start-Java).
+
+```java
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Instant;
+import java.util.List;
+import za.co.smithsoft.jazmin.*;
+
+public class Limited {
+    public static void main(String[] args) throws Exception {
+        Path path = Path.of("statement.jzm");
+        Files.deleteIfExists(path);
+        String owner = Jazmin.newKey();
+        String auditor = Jazmin.newAccessKey(owner);
+        String clerk = Jazmin.newAccessKey(owner);
+        String token = Jazmin.newUnlockToken();          // "jzu1-...": the key service keeps it
+
+        try (JazminReader from = Jazmin.open(Path.of("people.jzm"));
+                RowStream rows = from.query(new Query().select("id").limit(2))) {
+            CreateOptions options = new CreateOptions().columns(List.of(ColumnSpec.of("id", "int").nullable(false))).key(owner)
+                    .grant(Grant.key(auditor).allRows().allColumns().label("Auditor").expires(Instant.parse("2030-01-01T00:00:00Z")))
+                    .grant(Grant.key(clerk).allRows().allColumns().label("Clerk").unlockToken(token));
+            try (JazminWriter writer = Jazmin.create(path, options)) {
+                writer.rows(rows).finish();
+            }
+        }
+
+        // A key that expires: read at a time after its expiry, it is refused.
+        try (JazminReader reader = Jazmin.open(path, OpenOptions.key(auditor).withoutAccessState())) {
+            System.out.println(reader.count() + " rows, until " + reader.access().expires());
+        }
+        try (JazminReader late = Jazmin.open(path, OpenOptions.key(auditor).now(Instant.parse("2030-06-01T00:00:00Z")).withoutAccessState())) {
+            System.out.println("opened");
+        } catch (JazminAccessExpiredException refused) {
+            System.out.println(refused.getClass().getSimpleName());
+        }
+
+        // An online key: refused alone, and opened with the token its key service gives.
+        try (JazminReader alone = Jazmin.open(path, OpenOptions.key(clerk).withoutAccessState())) {
+            System.out.println("opened");
+        } catch (JazminUnlockRequiredException needed) {
+            System.out.println(needed.getClass().getSimpleName());
+        }
+        try (JazminReader reader = Jazmin.open(path, OpenOptions.key(clerk).unlockToken(token).withoutAccessState())) {
+            System.out.println(reader.count() + " rows, online: " + reader.access().online());
+        }
+    }
+}
+```
+
+```text
+2 rows, until 2030-01-01T00:00:00Z
+JazminAccessExpiredException
+JazminUnlockRequiredException
+2 rows, online: true
+```
+
+- `withoutAccessState()` leaves out the record of when a key last opened the file; leave it on in real use, so a clock set back is caught.
+- The Java library is not a key service yet: it does not look up the token of a key from the owner's side, as the other libraries do.
+- More: [Quick Start: Java](Quick-Start-Java).
+

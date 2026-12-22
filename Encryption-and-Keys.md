@@ -178,3 +178,59 @@ True
 - `rotate_key` is new in 0.6.0. Copies made before still open with the old key.
 - Keep keys out of source code, as on the rest of this page.
 - More: [Quick Start: Python](Quick-Start-Python).
+## In Java
+
+The same keys and passwords open a file in every library. It takes its rows from `people.jzm`, the test file of [Quick Start: Java](Quick-Start-Java).
+
+```java
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import za.co.smithsoft.jazmin.*;
+
+public class Encrypted {
+    public static void main(String[] args) throws Exception {
+        Path byKey = Path.of("by-key.jzm");
+        Path byPassword = Path.of("by-password.jzm");
+        Files.deleteIfExists(byKey);
+        Files.deleteIfExists(byPassword);
+        String key = Jazmin.newKey();                       // a random 256-bit key, as "jzk1-..." text
+        String password = "correct horse battery staple";
+
+        try (JazminReader from = Jazmin.open(Path.of("people.jzm"))) {
+            List<ColumnSpec> columns = List.of(ColumnSpec.of("id", "int").nullable(false), ColumnSpec.of("name", "string"));
+            byte[] rows;
+            try (RowStream stream = from.query(new Query().select("id", "name").limit(2))) {
+                rows = stream.readAllBytes();
+            }
+            try (JazminWriter writer = Jazmin.create(byKey, new CreateOptions().columns(columns).key(key))) {
+                writer.rows(rows).finish();
+            }
+            try (JazminWriter writer = Jazmin.create(byPassword, new CreateOptions().columns(columns).password(password))) {
+                writer.rows(rows).finish();
+            }
+        }
+
+        try (JazminReader one = Jazmin.open(byKey, OpenOptions.key(key));
+                JazminReader two = Jazmin.open(byPassword, OpenOptions.password(password))) {
+            System.out.println(one.count() + " " + two.count() + " " + two.describe().encrypted());
+        }
+        try (JazminReader refused = Jazmin.open(byKey, OpenOptions.key(Jazmin.newKey()))) {
+            System.out.println("opened");
+        } catch (JazminKeyException error) {
+            System.out.println(error.getClass().getSimpleName());
+        }
+    }
+}
+```
+
+```text
+2 2 true
+JazminKeyException
+```
+
+- A key or a password goes in the options, never in JSON, and no message or `toString()` repeats one.
+- The Java library does not give a file a new key yet (`rotateKey` in the other libraries).
+- Keep keys out of source code, as on the rest of this page.
+- More: [Quick Start: Java](Quick-Start-Java).
+
