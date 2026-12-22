@@ -35,8 +35,9 @@ for 200,000 records), is typed (exact decimals, real dates), and can be encrypte
 ### Can other languages read JAZMIN files?
 
 The libraries cover Node.js, .NET and browsers, and Python reads and writes files (`pip install jazmin`, writing since
-version 0.3.0: [Quick Start: Python](Quick-Start-Python)). The Python package is built on a core written in Rust, which later
-languages (C, and through it C++, Go and Swift; Java) will use too. The format is fully specified (an RFC-style draft and a Protocol
+version 0.3.0: [Quick Start: Python](Quick-Start-Python)). Java 22 and later reads and writes them too
+(`za.co.smithsoft:jazmin` on Maven Central: [Quick Start: Java](Quick-Start-Java)). The Python package and the Java
+library are built on a core written in Rust, which later languages (C, and through it C++, Go and Swift) will use too. The format is fully specified (an RFC-style draft and a Protocol
 Buffers schema, see [Format Overview](Format-Overview)) and uses only standard algorithms (Deflate, AES-GCM, HKDF,
 PBKDF2, ECDSA), so a reader in another language is a well-defined job. Meanwhile, `toJSON` / `toCSV` and the
 [CLI](Command-Line-Tool) convert files for any tool.

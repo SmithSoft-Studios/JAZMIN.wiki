@@ -49,6 +49,13 @@ format 1.0 written by any 1.x release and, since 0.3.0, writes format 1.0 ([Quic
 | 0.2.0 | 2026-12-15 | reads 1.0 | Reads files shared with access keys (signature, digests and expiry checked) and embedded files, whole or in part |
 | 0.1.0 | 2026-12-15 | reads 1.0 | The first release: files with no key, a key or a password; filters that use statistics and indexes; rows as dicts with Python's types; `to_pandas()`; wheels for Linux, Windows and macOS |
 
+**The Java library** (`za.co.smithsoft:jazmin` on Maven Central) has its own version numbers too. It reads and writes
+format 1.0 ([Quick Start: Java](Quick-Start-Java)).
+
+| Java library | Date | Format | Highlights |
+|---|---|---|---|
+| **0.1.0** | 2026-12-22 | reads and writes 1.0 | The first release, for Java 22 and later with no other library: reads rows as Arrow streams or as JSON and XML in export shapes, filters, stored files, locks, masked columns and publisher signatures; writes new files, appends and updates, also for files shared with access keys; change files; who a shared file is shared with. The jar has the core inside for Linux, macOS and Windows |
+
 Releases before 1.0.0 (0.1–0.3) wrote pre-release draft formats. Current readers refuse those files with *"This file
 uses a pre-release JAZMIN draft format"*: write them again from their source data.
 
