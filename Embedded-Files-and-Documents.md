@@ -34,7 +34,7 @@ write('statements.jzm', [
   key: owner,
   access: {
     partitionBy: 'client',
-    grants: [{ key: clientA, rows: ['A'] }, { key: clientB, rows: ['B'] }],
+    grants: [{ key: clientA, rows: ['A'], columns: '*' }, { key: clientB, rows: ['B'], columns: '*' }],
   },
   files: [
     { path: 'index.html', content: '<h1>Statement</h1>' },                  // groups default to '*': everyone
@@ -368,7 +368,7 @@ const hr = owner.createAccessKey();
 const staff = owner.createAccessKey();
 write('payroll.jzm', [{ id: 1 }], {
   key: owner, columns: [{ name: 'id', type: 'int' }],
-  access: { grants: [{ key: hr, files: ['hr'] }, { key: staff, files: ['staff'] }] },
+  access: { grants: [{ key: hr, rows: '*', columns: '*', files: ['hr'] }, { key: staff, rows: '*', columns: '*', files: ['staff'] }] },
   files: [
     { path: 'logo.svg', content: '<svg/>', actions: { list: false } },
     { path: 'payslips.pdf', content: 'Payslips', groups: ['hr', 'staff'], groupActions: { hr: { save: true }, staff: { save: false } } },
@@ -413,7 +413,7 @@ import { JazminKey, issueFileUnlockToken, open, update, write } from '@smithsoft
 const owner = JazminKey.generate();     // keep in your secret manager
 const claimant = owner.createAccessKey();
 write('claim.jzm', [{ id: 1 }], {
-  key: owner, columns: [{ name: 'id', type: 'int' }], access: { grants: [{ key: claimant }] },
+  key: owner, columns: [{ name: 'id', type: 'int' }], access: { grants: [{ key: claimant, rows: '*', columns: '*' }] },
   files: [
     { path: 'contract.pdf', content: 'The contract', lock: 'contracts' },
     { path: 'scan.png', content: 'The scan', lock: 'medical' },
@@ -465,7 +465,7 @@ var claimant = owner.CreateAccessKey();
 using (var writer = JazminWriter.Create("claim.jzm", [new JazminColumn("id", JazminType.Int)], new JazminWriteOptions
 {
     Key = owner,
-    Access = new JazminAccessOptions { Grants = [new JazminGrant(claimant)] },
+    Access = new JazminAccessOptions { Grants = [new JazminGrant(claimant) { AllRows = true, AllColumns = true }] },
     Files = [new JazminFileInput("contract.pdf", "The contract"u8.ToArray()) { Lock = "contracts" }, new JazminFileInput("scan.png", "The scan"u8.ToArray()) { Lock = "medical" }],
     Locks = new Dictionary<string, JazminLockOptions?>
     {
@@ -589,8 +589,8 @@ its grant. It can only narrow what `package.edit` allows:
 write('acks.jzm', rows, {
   columns, key: owner, files, package: { entry: 'index.html', edit: { key: ['ack'], columns: ['ackAction', 'ackNote'], add: true } },
   access: { partitionBy: 'ward', grants: [
-    { key: doctor, rows: ['W1', 'W2'] },                                                          // what the document allows
-    { key: ipc, rows: ['W1', 'W2'], edit: { columns: ['ackNote'], add: false, delete: false } },   // notes only
+    { key: doctor, rows: ['W1', 'W2'], columns: '*' },                                                          // what the document allows
+    { key: ipc, rows: ['W1', 'W2'], columns: '*', edit: { columns: ['ackNote'], add: false, delete: false } },   // notes only
   ] },
 });
 const asIpc = open('acks.jzm', { key: ipcKeyText });
@@ -600,7 +600,7 @@ writeChanges(asIpc, { update: [{ ack: 'A-1', ackAction: 'acknowledged' }] }); //
 
 ```csharp
 // fragment
-new JazminGrant(ipc) { Rows = ["W1", "W2"], Edit = new JazminEditLimit { Columns = ["ackNote"], Add = false, Delete = false } };
+new JazminGrant(ipc) { Rows = ["W1", "W2"], AllColumns = true, Edit = new JazminEditLimit { Columns = ["ackNote"], Add = false, Delete = false } };
 ```
 
 - **The owner's `applyChanges` enforces it** from the owner's copy of the grant, also for a change file made by hand
@@ -613,6 +613,12 @@ new JazminGrant(ipc) { Rows = ["W1", "W2"], Edit = new JazminEditLimit { Columns
   so: "With your key you can change: ackNote. You can't add or delete rows."
 - **Kept:** appends, updates, compaction and a new owner key carry each limit. A grant given again without `edit`
   keeps it; `edit: null` removes it.
+- **.NET 1.8.0 to 1.8.9 lost a limit when an update changed masks** (`JazminFile.Update` with `Masks`), for every
+  grant that lists its column groups (`Columns = [...]`): fixed in 1.8.10. What a key can read did not change, and
+  JavaScript always kept the limit. If you changed masks with such a release, the file keeps no mark of a limit
+  that went: list the grants with the owner key (`reader.Access.Grants`), give each key that should have a limit
+  its limit again (`JazminFile.GrantAccess(file, owner, new JazminGrant(key) { Edit = ... })`, which keeps the rest
+  of the grant), and look over the change files applied since the masks changed.
 - **Older releases:** while any grant has a limit, the file stores the document's settings as `package.editByKey` and
   names the writer feature `edit-limits`. Releases 1.0 to 1.7.2 still read the file with every key but find no
   `edit`: their `applyChanges` refuses ("doesn't take changes") and their viewers offer no editing. 1.7.x refuses to

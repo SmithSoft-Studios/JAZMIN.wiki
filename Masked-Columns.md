@@ -37,7 +37,7 @@ write('staff.jzm', [
     { name: 'account', type: 'string', mask: { lock: 'pay', show: { keepFormat: true, last: 4 } } },
     { name: 'salary', type: 'decimal', mask: { lock: 'hr', rows: { grade: { gte: 'M1' } } } },   // managers' rows only
   ],
-  access: { grants: [{ key: clerk, label: 'Clerk' }, { key: reception, columns: ['*'], label: 'Reception' }] },
+  access: { grants: [{ key: clerk, rows: '*', columns: '*', label: 'Clerk' }, { key: reception, rows: '*', columns: ['*'], label: 'Reception' }] },
   locks: { pay: { password: 'correct horse battery staple' }, hr: { online: true } },
 });
 
@@ -94,7 +94,7 @@ JazminColumn[] columns =
 var options = new JazminWriteOptions
 {
     Key = owner,
-    Access = new JazminAccessOptions { Grants = [new JazminGrant(clerk) { Label = "Clerk" }] },
+    Access = new JazminAccessOptions { Grants = [new JazminGrant(clerk) { AllRows = true, AllColumns = true, Label = "Clerk" }] },
     Locks = new Dictionary<string, JazminLockOptions?> { ["pay"] = new() { Password = "correct horse battery staple" }, ["hr"] = new() { Online = true } },
 };
 using (var writer = JazminWriter.Create("staff.jzm", columns, options))
@@ -212,7 +212,7 @@ import { JazminKey, open, toCSV, write } from '@smithsoft-studios/jazmin';
 const owner = JazminKey.generate();
 const clerk = owner.createAccessKey();
 write('pay.jzm', [{ name: 'Thandi', account: '4821 0393 7712 4821' }, { name: 'Pieter', account: '5100 2231 9083 1177' }], {
-  key: owner, access: { grants: [{ key: clerk }] }, locks: { pay: { password: 'correct horse battery staple' } },
+  key: owner, access: { grants: [{ key: clerk, rows: '*', columns: '*' }] }, locks: { pay: { password: 'correct horse battery staple' } },
   columns: [{ name: 'name', type: 'string' }, { name: 'account', type: 'string', mask: { lock: 'pay', show: { last: 4 } } }],
 });
 
@@ -265,7 +265,7 @@ import { JazminKey, open, update, write } from '@smithsoft-studios/jazmin';
 const owner = JazminKey.generate();
 const clerk = owner.createAccessKey();
 write('staff.jzm', [{ id: 1, name: 'Thandi', phone: '082 555 0142', salary: '41000.00' }], {
-  key: owner, access: { grants: [{ key: clerk }] }, locks: { hr: { password: 'correct horse battery staple' } },
+  key: owner, access: { grants: [{ key: clerk, rows: '*', columns: '*' }] }, locks: { hr: { password: 'correct horse battery staple' } },
   columns: [
     { name: 'id', type: 'int' }, { name: 'name', type: 'string' }, { name: 'phone', type: 'string' },
     { name: 'salary', type: 'decimal', mask: { lock: 'hr' } },

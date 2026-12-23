@@ -24,9 +24,9 @@ write('report.jzm', [{ region: 'ZA', revenue: 1200 }, { region: 'NA', revenue: 8
   now: Date.now() - 3 * 3600_000, // as if written 3 hours ago, so the 2-hour key has already lapsed
   access: {
     grants: [
-      { key: contractor, expiresIn: '2h', label: 'contractor' },
-      { key: partner, expires: '2099-01-01T00:00:00Z', mode: 'online', label: 'partner' },
-      { key: archive, expiresIn: '5y', label: 'archive' },
+      { key: contractor, rows: '*', columns: '*', expiresIn: '2h', label: 'contractor' },
+      { key: partner, rows: '*', columns: '*', expires: '2099-01-01T00:00:00Z', mode: 'online', label: 'partner' },
+      { key: archive, rows: '*', columns: '*', expiresIn: '5y', label: 'archive' },
     ],
   },
 });
@@ -83,7 +83,7 @@ var options = new JazminWriteOptions
     Key = owner,
     Access = new JazminAccessOptions
     {
-        Grants = [new JazminGrant(partner) { ExpiresIn = TimeSpan.FromDays(14), Mode = JazminGrantMode.Online, Label = "partner" }],
+        Grants = [new JazminGrant(partner) { AllRows = true, AllColumns = true, ExpiresIn = TimeSpan.FromDays(14), Mode = JazminGrantMode.Online, Label = "partner" }],
     },
 };
 using (var writer = JazminWriter.Create("report.jzm", columns, options))
@@ -158,7 +158,7 @@ import { JazminKey, listFileUnlockTokens, open, write } from '@smithsoft-studios
 const owner = JazminKey.generate();
 const member = owner.createAccessKey();
 write('claim.jzm', [{ id: 1 }], {
-  key: owner, columns: [{ name: 'id', type: 'int' }], access: { grants: [{ key: member }] },
+  key: owner, columns: [{ name: 'id', type: 'int' }], access: { grants: [{ key: member, rows: '*', columns: '*' }] },
   files: [{ path: 'contract.pdf', content: 'The contract', lock: 'contracts' }, { path: 'scan.png', content: 'The scan', lock: 'medical' }],
   locks: { contracts: { online: true }, medical: { online: true, keyService: 'https://keys.medicalaid.example' } },
   package: { keyService: 'https://keys.owner.example' },

@@ -76,6 +76,11 @@ id int, city string? [ { id: 1, city: 'Cape Town' }, { id: 2, city: null } ]
   binary data is base64. `omitNulls: true` leaves null properties out; `pretty: true` indents.
 - **CSV:** an empty field means *null*, while `""` means an *empty string*, so round trips keep the difference. Types are
   inferred unless you set `inferTypes: false`; turn inference off (or declare `columns`) for codes with leading zeros.
+- **The same text from every library:** a float is written with the fewest digits that read back as the same value
+  (`0.1`, `100`, `1e+21`, `1e-7`), and the JSON text of a `json`, list or object value with no escapes but those
+  JSON needs. .NET wrote `1E+21` and `C\u00F4te` up to 1.8.9; every release reads both. CSV records end with CR LF
+  unless you ask for another line end: `newline` in JavaScript, and in .NET
+  `CsvFormat.Write(output, columns, rows, delimiter, "\n")` (since 1.8.10).
 - **XML:** `<jazmin><row><column>value</column></row></jazmin>`. Null values are left out. Column names that aren't
   valid XML names are written as `<field name="...">`. A column that first appears in a later row is nullable.
 - **Dates in text** stay strings when types are inferred, as `joined` did above. Declare the column as `datetime` (with
@@ -86,7 +91,8 @@ id int, city string? [ { id: 1, city: 'Cape Town' }, { id: 2, city: null } ]
 `importJSONFile`, `importCSVFile` and `importXMLFile` (.NET `FromJsonFile`, `FromCsvFile`, `FromXmlFile`) read a file a
 block at a time, so its size doesn't matter. They read it twice (first to work out the column types, then to write
 the rows) unless you pass `columns`; then every header name or element must be one of those columns, and the file is
-read once.
+read once. A CSV header that names a column twice is refused (*CSV column 'id' is in the header more than once*);
+up to 1.8.9, with `columns` given, both fields went to the one column and one value of each row was dropped.
 
 ```js
 import fs from 'node:fs';

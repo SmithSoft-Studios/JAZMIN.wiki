@@ -72,7 +72,7 @@ write('ledger.jzm', [{ id: 1 }, { id: 2 }], { sortedBy: ['id'] });
 attempt('append out of order', () => append('ledger.jzm', { insert: [{ id: 0 }] }));
 const owner = JazminKey.generate();
 const reader = owner.createAccessKey();
-write('shared.jzm', [{ id: 1 }], { key: owner, access: { grants: [{ key: reader }] } });
+write('shared.jzm', [{ id: 1 }], { key: owner, access: { grants: [{ key: reader, rows: '*', columns: '*' }] } });
 attempt('change with an access key', () => append('shared.jzm', { key: reader.export(), insert: [{ id: 2 }] }));
 ```
 
@@ -140,6 +140,14 @@ change with an access key: JazminKeyError: Only the file owner's master key can 
 | *regroup applies to access-controlled files with partitionBy* | `regroup` on a file without partitions | Leave `regroup` out |
 | *The file changed on disk since it was opened: open it again.* | Browser reader or viewer: the file on disk changed after it was chosen | Open the file again (the viewer's **Open again**) |
 | `ObjectDisposedException` from `OpenTable()` (.NET) | `OpenTable()` on a reader already disposed, even while other tables' readers keep the file open | Open tables from a reader that is still open |
+
+**New in 1.8.10:**
+
+| Message | Cause | Fix |
+|---|---|---|
+| *CSV column 'id' is in the header more than once* | A CSV file's header names a column twice, and you gave the `columns` (with the columns worked out: *Duplicate column 'id'*) | Rename or remove one of the two in the file |
+| *A grant did not say its rows, or its columns, and so opens all of them ...* (a warning: in JavaScript a `DeprecationWarning` with the code `JAZMIN_GRANT_ALL`, in .NET a trace warning) | A grant without `rows` or without `columns` (.NET `Rows`, `Columns`) | Say `rows: '*'` and `columns: '*'` (.NET `AllRows = true`, `AllColumns = true`) when all is meant, or list them: see [Access Control](Access-Control) |
+| *A grant does not say its rows, or its columns: say AllRows = true and AllColumns = true ...* (.NET) | The same grant, with the switch `Jazmin.RequireGrantRowsAndColumns` set | The same |
 
 ## Troubleshooting
 

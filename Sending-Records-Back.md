@@ -46,7 +46,7 @@ const columns = [
 write('shared.jzm', [
   { id: 'v-1', worker: 'bob', site: 'Depot A', note: 'scheduled' },
   { id: 'v-2', worker: 'ann', site: 'Depot B', note: 'scheduled' },
-], { columns, key: owner, access: { partitionBy: 'worker', grants: [{ key: bob, rows: ['bob'], label: 'Bob' }] } });
+], { columns, key: owner, access: { partitionBy: 'worker', grants: [{ key: bob, rows: ['bob'], columns: '*', label: 'Bob' }] } });
 
 // Bob's phone: holds only Bob's access key. Opening the shared file gives the submission key.
 const shared = open('shared.jzm', { key: bob.export() });

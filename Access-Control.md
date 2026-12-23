@@ -87,10 +87,17 @@ Owner: 12 rows; grants: Ann rows=["ACC-1"] columns=["*"]; Auditor rows="*" colum
 Owner: column groups { '*': [ 'account', 'line', 'amount' ], pii: [ 'salary', 'idNumber' ] }
 ```
 
-- **`columns: ['*']` versus `'*'`:** the list `['*']` grants the default group only. The string `'*'`, or leaving
-  `columns` out, grants **every** group, including `pii`. Leaving `rows` out likewise grants every partition. In .NET, `Columns = ["*"]` is the
-  default group and `Columns = null` (the default) is every group. Always list the groups for people who must not
-  see everything.
+- **`columns: ['*']` versus `'*'`:** the list `['*']` grants the default group only. The string `'*'` grants
+  **every** group, including `pii`, and `rows: '*'` grants every partition. In .NET, `Columns = ["*"]` is the
+  default group, and `AllColumns = true` and `AllRows = true` (new in 1.8.10) are every group and every partition.
+  Always list the groups for people who must not see everything.
+- **Say both in every grant.** A grant that leaves out `rows` or `columns` (.NET `Rows`, `Columns`) still opens all
+  of them, so a line left out by mistake gives a key the whole file. Since 1.8.10 such a grant warns, once in a
+  process: in JavaScript a `DeprecationWarning` with the code `JAZMIN_GRANT_ALL` (`node --throw-deprecation` makes
+  it an error in a test run), in .NET a trace warning, and
+  `AppContext.SetSwitch("Jazmin.RequireGrantRowsAndColumns", true)` refuses such a grant now. The next major
+  version refuses it. Grants a file already has are carried by an update, an append, a compact and a new key with
+  no warning.
 - **Hidden columns don't exist** for a key that wasn't granted them: they're not in `columns`, and a filter that names
   them is an error (*unknown column*).
 - **Hidden rows aren't returned,** and their chunks aren't even decrypted. `hiddenRowCount` says how many there are.
@@ -148,7 +155,9 @@ Owner: 3 rows, groups *, pii, grants Ann
 ```
 
 `JazminFile.GrantAccess(path, owner, new JazminGrant(key) { ... })` and `JazminFile.RevokeAccess(path, owner, key)`
-change grants afterwards. A grant's `Rows` and `Columns` default to *all*, so set them for anyone who must see less.
+change grants afterwards. Say what each grant opens: list `Rows` and `Columns`, or say `AllRows = true` and
+`AllColumns = true` (new in 1.8.10) when all is meant. A grant that leaves either out still opens all of them, and
+warns since 1.8.10.
 
 ## What key holders can and can't see
 
@@ -342,7 +351,7 @@ Sipho: rows all, columns [*, pay]
 - **Keep each partition's rows together,** for example with `sortedBy` on the partition column, or with `regroup`
   (above). A chunk holds exactly one partition, so interleaved rows produce many tiny chunks.
 - **The partition column and `sortedBy` columns** must be in the default group `*`, because every key needs them.
-- **Partitions added later:** a grant with `rows: '*'` (.NET `Rows = null`) sees them; a grant listing names doesn't.
+- **Partitions added later:** a grant with `rows: '*'` (.NET `AllRows = true`) sees them; a grant listing names doesn't.
 - **Key delivery:** fetch the access key text from your secrets endpoint at start-up and pass it to `open` /
   `JazminAccessKey.Parse`. Never log it. The key's `id` (`key.id`, `key.Id`) is safe to log.
 - **Browsers** open shared files with access keys; they refuse the owner key, which should never be on a web page.

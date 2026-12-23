@@ -340,7 +340,7 @@ const { JazminBrowser } = globalThis;
 const owner = JazminKey.generate();
 const clerk = owner.createAccessKey();
 const bytes = write(null, [{ id: 1, name: 'Thandi', account: '4821 0393 7712 4821' }, { id: 2, name: 'Pieter', account: '5100 2231 9083 1177' }], {
-  key: owner, access: { grants: [{ key: clerk }] }, locks: { pay: { password: 'correct horse battery staple' } },
+  key: owner, access: { grants: [{ key: clerk, rows: '*', columns: '*' }] }, locks: { pay: { password: 'correct horse battery staple' } },
   columns: [{ name: 'id', type: 'int' }, { name: 'name', type: 'string' }, { name: 'account', type: 'string', mask: { lock: 'pay', show: { last: 4 } } }],
   files: [{ path: 'contract.pdf', content: 'The contract', lock: 'pay' }],
 });
