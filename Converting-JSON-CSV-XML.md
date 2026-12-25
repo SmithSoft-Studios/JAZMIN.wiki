@@ -237,3 +237,11 @@ Thandi,1
 
 - `select` gives the columns in the order asked, and a name the table does not have is refused. JavaScript does the same since 1.8.9: before that its exports gave the table's order.
 - More: [Quick Start: Python](Quick-Start-Python).
+
+## In Java
+
+Since version 0.2.0 the Java library reads and writes CSV, with the same text as the other libraries, and with no
+Arrow library: `reader.exportCsv(query)` gives the rows as CSV text a piece at a time, `Jazmin.csvColumns(path)` works
+out the columns from the text, and `writer.csv(text)` (or `upsertCsv`) takes rows from it. JSON and XML come through
+[export shapes](Export-Shapes): `reader.export(shape)`. A whole program is in
+[Quick Start: Java](Quick-Start-Java), section 5.

@@ -1,6 +1,6 @@
 # Quick Start: Java
 
-Read and write JAZMIN files from Java in about ten minutes. (Library version 0.1.0, December 2026.)
+Read and write JAZMIN files from Java in about ten minutes. (Library version 0.2.0, December 2026.)
 
 **The library reads, writes and changes files**, also files shared with access keys. The
 [JavaScript](Quick-Start-JavaScript), [.NET](Quick-Start-DotNet) and [Python](Quick-Start-Python) libraries read
@@ -12,11 +12,11 @@ what it writes, and it reads what they write. Until 1.0 a method may still chang
 <dependency>
   <groupId>za.co.smithsoft</groupId>
   <artifactId>jazmin</artifactId>
-  <version>0.1.0</version>
+  <version>0.2.0</version>
 </dependency>
 ```
 
-Gradle: `implementation("za.co.smithsoft:jazmin:0.1.0")`. The library is on
+Gradle: `implementation("za.co.smithsoft:jazmin:0.2.0")`. The library is on
 [Maven Central](https://central.sonatype.com/artifact/za.co.smithsoft/jazmin).
 
 - The jar has the format's core inside, ready built for Linux (x86-64 and arm64; glibc 2.28 or later), macOS (arm64
@@ -26,7 +26,7 @@ Gradle: `implementation("za.co.smithsoft:jazmin:0.1.0")`. The library is on
 Each example below is a whole program. With the jar beside it, run one like this:
 
 ```bash
-java --enable-native-access=ALL-UNNAMED -cp jazmin-0.1.0.jar Open.java
+java --enable-native-access=ALL-UNNAMED -cp jazmin-0.2.0.jar Open.java
 ```
 
 **The reading examples use the format's own test files**, which anyone may download from the
@@ -254,6 +254,80 @@ Shared with Thandi: rows [ZA]
   masks. See [Updating and Appending](Updating-Appending-and-Compacting).
 - To make Arrow data from values of your own, use Apache Arrow's `ArrowStreamWriter`.
 
+## 5. CSV in and out, and new keys for a file
+
+Since 0.2.0. CSV text is read and written a piece at a time, as every JAZMIN library reads and writes it
+([Converting JSON, CSV and XML](Converting-JSON-CSV-XML)), with no Arrow library.
+
+```java
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import za.co.smithsoft.jazmin.*;
+
+public class CsvAndKeys {
+    public static void main(String[] args) throws Exception {
+        Path csv = Path.of("za.csv");
+        Path path = Path.of("za.jzm");
+        Files.deleteIfExists(path);
+
+        // Rows out as CSV text, a piece at a time. No Arrow library is needed.
+        try (JazminReader reader = Jazmin.open(Path.of("people.jzm"));
+                RowStream text = reader.exportCsv(new Query().filter("""
+                        {"country": "ZA"}""").select("id", "name", "score"));
+                OutputStream out = Files.newOutputStream(csv)) {
+            text.transferTo(out);
+        }
+        Files.readAllLines(csv).stream().limit(3).forEach(System.out::println);
+
+        // CSV in: the columns are worked out from the text, then written to a file under a key.
+        String key = Jazmin.newKey();
+        List<ColumnSpec> columns = Jazmin.csvColumns(csv);
+        System.out.println(columns.stream().map(c -> c.name() + " " + c.type()).toList());
+        try (JazminWriter writer = Jazmin.create(path, new CreateOptions().columns(columns).key(key));
+                InputStream in = Files.newInputStream(csv)) {
+            System.out.println("Written: " + writer.csv(in).finish().tables().get(0).rowCount() + " rows");
+        }
+
+        // New keys for the file, for when the old one may be known to someone who should not have it.
+        String newKey = Jazmin.newKey();
+        Jazmin.rotateKey(path, new RotateOptions().key(key).newKey(newKey));
+        try (JazminReader reader = Jazmin.open(path, OpenOptions.key(newKey))) {
+            System.out.println("The new key reads " + reader.count() + " rows");
+        }
+        try (JazminReader reader = Jazmin.open(path, OpenOptions.key(key))) {
+            System.out.println("The old key reads " + reader.count() + " rows");
+        } catch (JazminException e) {
+            System.out.println("The old key is refused: " + e.getClass().getSimpleName());
+        }
+    }
+}
+```
+
+```text
+id,name,score
+5,Person 5 Smith,-38.75
+10,Person 10 Ndlovu,-37.5
+[id int, name string, score float]
+Written: 80 rows
+The new key reads 80 rows
+The old key is refused: JazminKeyException
+```
+
+- `Jazmin.csvColumns` makes an int, a float or a bool column when every value is one, else a string.
+  `new CsvOptions().inferTypes(false)` keeps every column a string, which keeps a value such as `0042`.
+  `CsvOptions.delimiter` and `newline` give another delimiter and line end.
+- `writer.upsertCsv(table, text, options)` upserts rows by the key columns, in an append or an update.
+- CSV text that is refused (no header, a record with more fields than the header, a name the table does not have or
+  one named twice, a value that is not of its column's type) is a `JazminValidationException`, and no new file is
+  left behind.
+- `Jazmin.rotateKey` also takes `password` and `newPassword`. `Jazmin.rotateOwnerKey(path, ownerKey)` gives a
+  shared file a new owner key, every grant a new access key and every online grant a new unlock token. Its answer
+  is the only record of the new keys: keep the owner key and hand each person theirs. Printed, it shows key ids and
+  labels and no key or token.
+
 ## Also in the library
 
 | Call | What it gives |
@@ -261,6 +335,7 @@ Shared with Thandi: rows [ZA]
 | `reader.verify()`, `reader.checkLinks(limit)` | A check of the whole file, and of the links between tables |
 | `Jazmin.verifyPublisher(path)` | Who published a file, and that it has not changed ([Verified Publishers](Verified-Publishers)) |
 | `reader.locks()`, `reader.unlock(...)`, `reader.maskedColumns()` | Locks and [masked columns](Masked-Columns) |
+| `new Query().maskedAsOne()` | Each masked column as one column, as viewers show it (since 0.2.0) |
 | `reader.shapes()`, `reader.exportSaved(name)` | Export shapes saved in the file |
 | `reader.writeChanges(Changes)`, `Jazmin.applyChanges(...)` | A change file that the holder of a key sends back, and the owner applies ([Sending Records Back](Sending-Records-Back)) |
 
@@ -271,9 +346,6 @@ The repository has two longer tours,
 
 ## What it does not do yet
 
-- CSV in and out, and a masked column as one column: use the JavaScript, .NET or Python library for those.
-- New keys for a file that has them (`rotateKey`), and granting or revoking by one call: `UpdateOptions.grant`
-  and `revoke` do the second.
 - Alpine Linux and Windows on arm64 have no ready-built core in the jar: build it from the repository and name it
   with `-Djazmin.library=...`, as the README says.
 

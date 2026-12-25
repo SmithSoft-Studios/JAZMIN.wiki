@@ -58,6 +58,7 @@ format 1.0 ([Quick Start: Java](Quick-Start-Java)).
 
 | Java library | Date | Format | Highlights |
 |---|---|---|---|
+| **0.2.0** | 2026-12-25 | reads and writes 1.0 | CSV in and out with no Arrow library (`reader.exportCsv`, `Jazmin.csvColumns`, `writer.csv`, `upsertCsv`); new keys for a file (`Jazmin.rotateKey`, `Jazmin.rotateOwnerKey`); a masked column as one column (`new Query().maskedAsOne()`). Security: a file that a new version takes the place of keeps its owner, its group and its access list (on Windows, two `icacls` runs per replace). A `select` that names a column twice is refused |
 | **0.1.0** | 2026-12-22 | reads and writes 1.0 | The first release, for Java 22 and later with no other library: reads rows as Arrow streams or as JSON and XML in export shapes, filters, stored files, locks, masked columns and publisher signatures; writes new files, appends and updates, also for files shared with access keys; change files; who a shared file is shared with. The jar has the core inside for Linux, macOS and Windows |
 
 Releases before 1.0.0 (0.1–0.3) wrote pre-release draft formats. Current readers refuse those files with *"This file

@@ -94,7 +94,7 @@ foreach (var c in reader.Query<Customer>(c => c.Country == "ZA" && c.Balance > 1
 | .NET 10 (10.0.14 or later for Brotli files) | [`Jazmin`](https://www.nuget.org/packages/Jazmin) | `dotnet add package Jazmin` |
 | ASP.NET Core 10 | [`Jazmin.AspNetCore`](https://www.nuget.org/packages/Jazmin.AspNetCore) (New in 1.2) | `dotnet add package Jazmin.AspNetCore` |
 | Python 3.9+ (its own version numbers, 0.7.0) | [`jazmin`](https://pypi.org/project/jazmin/) | `pip install jazmin` |
-| Java 22+ (its own version numbers, 0.1.0) | [`za.co.smithsoft:jazmin`](https://central.sonatype.com/artifact/za.co.smithsoft/jazmin) | Maven or Gradle: `za.co.smithsoft:jazmin:0.1.0` |
+| Java 22+ (its own version numbers, 0.2.0) | [`za.co.smithsoft:jazmin`](https://central.sonatype.com/artifact/za.co.smithsoft/jazmin) | Maven or Gradle: `za.co.smithsoft:jazmin:0.2.0` |
 
 Every runnable JavaScript and C# example in this wiki is checked against the libraries with
 `tools/check-examples.mjs`: the output shown under an example is what it prints. The Python examples were run
