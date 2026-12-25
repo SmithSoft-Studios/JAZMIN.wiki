@@ -5,6 +5,7 @@ files. The **file format** has its own version: every 1.x release writes **forma
 
 | Release | Date | Format | Highlights |
 |---|---|---|---|
+| **1.8.11** | 2026-12-25 | 1.0 | Security: a file that a new version takes the place of (`update`, `compact`, the calls that change keys, a write or an export over a file) keeps its owner, its group and its access list; up to 1.8.10 it kept its permissions only. Upgrade every program that changes files of another user, files with an access list of their own, or files in a folder that others can write in, then check those files ([advisory](https://github.com/SmithSoft-Studios/JAZMIN/security/advisories/GHSA-6r7q-w477-58f3)). CSV, XML and JSON text that is not what it says is refused; a write, export or key rotation that fails leaves the file that was there |
 | **1.8.10** | 2026-12-23 | 1.0 | Security (.NET): a key keeps its limit on what it may send back when an update changes masks. .NET 1.8.0 to 1.8.9 left the limit out of every grant that lists its column groups: upgrade every .NET program that changes masks in such files, and [give those keys their limits again](Embedded-Files-and-Documents#different-keys-different-changes-new-in-180). JavaScript was not affected. A CSV header that names a column twice is refused when you give the columns (one value of each row was dropped). .NET writes floats and JSON text in CSV and XML as the other libraries do, and `CsvFormat.Write` takes a line end. **A grant that leaves out its rows or its columns warns:** say `rows: '*'` and `columns: '*'` (.NET `AllRows`, `AllColumns`) |
 | **1.8.9** | 2026-12-21 | 1.0 | Fixes for shared files. A key's limit on what it may send back is kept when you allow less for a while: 1.8.0 to 1.8.8 left it out of the file, so upgrade every program that writes such files and [grant those keys again](Sending-Records-Back). Change files: an added row whose key names its partition, rows with no partition value, and the file's lock held from before the file is read. Masks changed in updates keep the right keys. **JavaScript exports give the columns of `select` in the order asked and refuse a name they do not have** (they gave the table's order) |
 | **1.8.8** | 2026-12-20 | 1.0 | Security: a mask whose column group has other columns is refused. If you named a column group `mask.<column>` or `mask.<column>.open` yourself, masking that column gave keys the group's other columns: [check those files](Masked-Columns#your-own-column-groups-use-other-names). Only the file's owner could cause it |
@@ -16,6 +17,7 @@ files. The **file format** has its own version: every 1.x release writes **forma
 | **1.8.2** | 2026-10-28 | 1.0 | Fix (browser reader): `access.visibleColumnGroups` |
 | **1.8.1** | 2026-10-26 | 1.0 | Security: the .NET library refuses Brotli on runtimes before the CVE-2026-111497 fix (.NET 10.0.14, 11.0.0-rc.3). The viewer shows for every file whether it is signed, and says when a file is damaged; `verify()` in the browser reader |
 | **1.8.0** | 2026-10-23 | 1.0 + writer feature `edit-limits` (only in files with limits per key) | Whole-file checks (`verify()`, `jazmin check`); batch writes and transactions (`beginAppend()`, `openWriter()`); readers kept open (`changed()`, `refresh()`, `JazminReaderCache`); `write({ regroup: true })`; opening fast after many appends, in the browser too; publisher signatures (`verifyPublisher`, `jazmin verify`, the viewer's bar), certified results once SmithSoft's certification service launches; limits per key on what a key may send back. Security: Brotli and CVE-2026-111497 (Node.js 22.23.4, 24.22.1 or 26.12.1 or later). Fixes: upserts where the last row for a key wins, Windows opens while a file is replaced, .NET disposing a reader twice and `Storage()` |
+| **1.7.12** | 2026-12-25 | 1.0 | Security: the 1.8.11 fix for a file that a new version takes the place of; .NET on macOS keeps the owner and group; `rotateKey` writes every byte. **The last 1.7 release** |
 | **1.7.11** | 2026-12-20 | 1.0 | Security: the 1.8.8 fix for masks whose column group has other columns |
 | **1.7.10** | 2026-12-19 | 1.0 | Security: the 1.8.7 fix for unlock tokens. If you cancelled a token with `append`, run `compact` or `update` on the file once |
 | **1.7.9** | 2026-12-19 | 1.0 | Security: the 1.8.6 fix for columns masked in some rows only. If you update such files, write them again once with `update` or `compact` |
@@ -43,6 +45,7 @@ format 1.0 written by any 1.x release and, since 0.3.0, writes format 1.0 ([Quic
 
 | Python package | Date | Format | Highlights |
 |---|---|---|---|
+| **0.7.0** | 2026-12-25 | reads and writes 1.0 | Security: a file that a new version takes the place of keeps its owner, its group and its access list, on Linux, macOS and Windows; up to 0.6.0 it kept its permissions only. `reader.access` (who a shared file is shared with); a masked column as one column in Arrow output; CSV checked by the same rules as the other libraries; a grant that leaves out its rows or its columns warns |
 | **0.6.0** | 2026-12-21 | reads and writes 1.0 | CSV in and out; `grant_access` and `revoke_access`; `rotate_key` and `rotate_owner_key`; the owner's side of online keys and locks (a key service); a masked column as one column; `compact`, and `progress` while writing. Fixes: `update` takes the file's lock (0.3.0 to 0.5.0 could lose rows another program appended meanwhile); a key's limit is kept, as in 1.8.9; a new file is flushed to storage; long `in` lists are fast |
 | **0.5.0** | 2026-12-20 | reads and writes 1.0 | Writes pandas and Arrow tables as they are; `update` also changes tables, links, sort orders, indexes, nested fields, embedded files, settings, saved shapes, locks and masks, and reports progress; compact indexes. Fixes text lookups in some files with compact indexes. Security: the 1.8.8 fix for masks (0.3.0 and 0.4.0 needed it for new files) |
 | **0.4.0** | 2026-12-19 | reads and writes 1.0 | Changes files shared with access keys: `update` grants and revokes keys, `append` grants them; `append` stores and removes embedded files and gives nested columns new fields; both keep embedded files, settings, saved shapes, locks and masked columns |
@@ -222,6 +225,14 @@ Files without limits are written exactly as before.
 
 ## Behaviour changes to know about
 
+**1.8.11 (and Python 0.7.0)**
+- **Replacing a file:** where a file cannot be given what protects it, its new version is written into it, and it is
+  not replaced in one step. On Windows, JavaScript runs the system's `icacls` once for each replace (about 22 ms) and
+  Python twice (about 35 ms); on Linux they start `getfacl` or `ls` (under a millisecond). .NET asks the system
+  itself. `append` replaces no file.
+- **Text that is not what it says is refused:** CSV, XML and JSON that are not UTF-8, values that are not of their
+  column's type, and a `select` that names a column twice. The [CHANGELOG](https://github.com/SmithSoft-Studios/JAZMIN/blob/v1.8.11/CHANGELOG.md) has the full list.
+
 **1.8.0**
 - **Upserts:** when one call gives a key more than once, only the last row is stored (`append()` stored every row up to
   1.7.2; files written then keep those rows until the key is upserted again). Decimal keys match by value, an empty key
@@ -301,8 +312,8 @@ on 25 October 2026; from 1.8.1 (and 1.7.4) the .NET library refuses Brotli on an
 
 ## Supported versions
 
-Security fixes go into the latest minor release: currently **1.8.x**. **1.7.x** has security fixes until 31 January
-2027, then upgrade to 1.8. 1.6.x, 1.5.x, 1.4.x, 1.3.x, 1.2.x, 1.1.x and 1.0.x users should upgrade to 1.8: the same
+Security fixes go into the latest minor release: currently **1.8.x**. **1.7.12** (25 December 2026) is the last
+release of 1.7.x: no more fixes follow, so upgrade to 1.8. 1.6.x, 1.5.x, 1.4.x, 1.3.x, 1.2.x, 1.1.x and 1.0.x users should upgrade to 1.8: the same
 file format, and no breaking changes. See [Security Model](Security-Model) for how to report a problem.
 
 The full history is in the repository's

@@ -93,7 +93,7 @@ foreach (var c in reader.Query<Customer>(c => c.Country == "ZA" && c.Balance > 1
 | Node.js 22.23.4, 24.22.1 or 26.15.1 and later, TypeScript, browsers | [`@smithsoft-studios/jazmin`](https://www.npmjs.com/package/@smithsoft-studios/jazmin) | `npm install @smithsoft-studios/jazmin` |
 | .NET 10 (10.0.14 or later for Brotli files) | [`Jazmin`](https://www.nuget.org/packages/Jazmin) | `dotnet add package Jazmin` |
 | ASP.NET Core 10 | [`Jazmin.AspNetCore`](https://www.nuget.org/packages/Jazmin.AspNetCore) (New in 1.2) | `dotnet add package Jazmin.AspNetCore` |
-| Python 3.9+ (its own version numbers, 0.6.0) | [`jazmin`](https://pypi.org/project/jazmin/) | `pip install jazmin` |
+| Python 3.9+ (its own version numbers, 0.7.0) | [`jazmin`](https://pypi.org/project/jazmin/) | `pip install jazmin` |
 | Java 22+ (its own version numbers, 0.1.0) | [`za.co.smithsoft:jazmin`](https://central.sonatype.com/artifact/za.co.smithsoft/jazmin) | Maven or Gradle: `za.co.smithsoft:jazmin:0.1.0` |
 
 Every runnable JavaScript and C# example in this wiki is checked against the libraries with
