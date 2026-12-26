@@ -179,7 +179,10 @@ from the package's `allowedOrigins`), no browser storage, and no sight of the ke
 - **Allowed origins** (`package: { allowedOrigins: ['https://fonts.googleapis.com', 'https://fonts.gstatic.com'] }`)
   let the page load scripts, styles, fonts, images and media from those `https://` origins only. Each is a trade-off:
   that site learns when the document is opened, the document needs the network to show it, and its scripts run with
-  the data in view. Files a template needs are better embedded: a font is typically 20–100 KB.
+  the data in view. Files a template needs are better embedded: a font is typically 20–100 KB. Each entry must be
+  exactly an `https` origin (a scheme, host and optional port, with no path): a viewer or server that renders a file
+  written somewhere else ignores any entry that is not, so a file from another source cannot widen the page's
+  security policy (from 1.8.12; the writer has always refused such entries).
 - **WebAssembly** is off unless `package: { allowWasm: true }`.
 
 ## Documents that need the internet (1.7.0)

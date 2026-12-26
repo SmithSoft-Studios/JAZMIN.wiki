@@ -5,6 +5,7 @@ files. The **file format** has its own version: every 1.x release writes **forma
 
 | Release | Date | Format | Highlights |
 |---|---|---|---|
+| **1.8.12** | 2026-12-26 | 1.0 | Security: a document's allowed origins are now checked when a file is read, not only when it is written. A viewer or server that renders a file written by another tool keeps only `package.allowedOrigins` entries that are exactly an `https` origin, so such a file can no longer widen or add a directive to the page's Content-Security-Policy ([advisory](https://github.com/SmithSoft-Studios/JAZMIN/security/advisories/GHSA-vj7r-v8fm-79m7)). Only the JavaScript and .NET libraries build a policy; files written by the libraries are unchanged. No file format change |
 | **1.8.11** | 2026-12-25 | 1.0 | Security: a file that a new version takes the place of (`update`, `compact`, the calls that change keys, a write or an export over a file) keeps its owner, its group and its access list; up to 1.8.10 it kept its permissions only. Upgrade every program that changes files of another user, files with an access list of their own, or files in a folder that others can write in, then check those files ([advisory](https://github.com/SmithSoft-Studios/JAZMIN/security/advisories/GHSA-6r7q-w477-58f3)). CSV, XML and JSON text that is not what it says is refused; a write, export or key rotation that fails leaves the file that was there |
 | **1.8.10** | 2026-12-23 | 1.0 | Security (.NET): a key keeps its limit on what it may send back when an update changes masks. .NET 1.8.0 to 1.8.9 left the limit out of every grant that lists its column groups: upgrade every .NET program that changes masks in such files, and [give those keys their limits again](Embedded-Files-and-Documents#different-keys-different-changes-new-in-180). JavaScript was not affected. A CSV header that names a column twice is refused when you give the columns (one value of each row was dropped). .NET writes floats and JSON text in CSV and XML as the other libraries do, and `CsvFormat.Write` takes a line end. **A grant that leaves out its rows or its columns warns:** say `rows: '*'` and `columns: '*'` (.NET `AllRows`, `AllColumns`) |
 | **1.8.9** | 2026-12-21 | 1.0 | Fixes for shared files. A key's limit on what it may send back is kept when you allow less for a while: 1.8.0 to 1.8.8 left it out of the file, so upgrade every program that writes such files and [grant those keys again](Sending-Records-Back). Change files: an added row whose key names its partition, rows with no partition value, and the file's lock held from before the file is read. Masks changed in updates keep the right keys. **JavaScript exports give the columns of `select` in the order asked and refuse a name they do not have** (they gave the table's order) |
@@ -225,6 +226,13 @@ Files without limits are written exactly as before.
 | [Limits per key on what a key may send back](Embedded-Files-and-Documents#different-keys-different-changes-new-in-180): a grant's `edit` | 1.8 |
 
 ## Behaviour changes to know about
+
+**1.8.12**
+- **Allowed origins checked on read:** a viewer or server that renders a file written somewhere else now drops any
+  `package.allowedOrigins` entry that is not exactly an `https` origin, instead of putting it in the page's
+  Content-Security-Policy. Files written by the JavaScript and .NET libraries are unaffected, since the writer already
+  refused such entries. See [Embedded files and documents](Embedded-Files-and-Documents) and the
+  [advisory](https://github.com/SmithSoft-Studios/JAZMIN/security/advisories/GHSA-vj7r-v8fm-79m7).
 
 **1.8.11 (and Python 0.7.0)**
 - **Replacing a file:** where a file cannot be given what protects it, its new version is written into it, and it is
